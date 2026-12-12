@@ -20,7 +20,7 @@ export type Evenement = { le: string; quoi: string };
 export type Reference = {
   id: string;
   membreId: string | null; // l'ambassadeur ; null pour un prospect venu par le site web
-  source: "lien" | "site"; // d'où vient le prospect (19 nov. 2026 : liens et site dans « Mes prospects »)
+  source: "lien" | "site" | "manuel"; // d'où vient le prospect : lien d'un ambassadeur, site web, ou ajouté à la main dans la console (12 déc. 2026)
   entreprise: string;
   contact: string;
   metier: string;

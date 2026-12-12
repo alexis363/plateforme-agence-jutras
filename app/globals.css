@@ -492,3 +492,9 @@ button.refuge-nom:focus-visible{outline:2px solid var(--k-olive);outline-offset:
 /* En-tête sur cellulaire : le nom ne passe plus sous les initiales (26 nov. 2026) */
 @media (max-width:520px){.haut .marque .barre{display:none}.haut .wordmark{font-size:15px}.compte{flex:none;gap:10px}.haut-gauche{flex:1 1 auto;overflow:hidden}}
 @media (max-width:400px){.compte .avatar{display:none}.haut-gauche{gap:8px}}
+
+/* Console, Mes prospects : le titre et le bouton « + Nouveau prospect » sur la même ligne */
+.titre-actions{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.nouveau-prospect{max-width:560px}
+.nouveau-prospect .np-deux{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:540px){.nouveau-prospect .np-deux{grid-template-columns:1fr}}

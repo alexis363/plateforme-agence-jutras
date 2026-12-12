@@ -26,7 +26,7 @@ export default async function FicheReference({ params }: { params: Promise<{ id:
         <div className="pile">
           <div className="bloc">
             <h2>Faire avancer</h2>
-            <p className="note" style={{ marginTop: -6 }}>{m ? `L'ambassadeur voit l'étape dans son compte. À l'étape 5, versez sa récompense de ${RECOMPENSE} $ dans les 24 h, puis passez à 6.` : "Prospect venu par le site web : aucune récompense à verser."}</p>
+            <p className="note" style={{ marginTop: -6 }}>{m ? `L'ambassadeur voit l'étape dans son compte. À l'étape 5, versez sa récompense de ${RECOMPENSE} $ dans les 24 h, puis passez à 6.` : r.source === "manuel" ? "Prospect ajouté à la main : aucune récompense à verser." : "Prospect venu par le site web : aucune récompense à verser."}</p>
             <Actions id={r.id} etape={r.etape} fermee={r.fermee} notes={r.notes} />
           </div>
           <div className="bloc zone-danger">
@@ -52,7 +52,7 @@ export default async function FicheReference({ params }: { params: Promise<{ id:
             </div>
             {r.casseTete && <><div className="etiq" style={{ marginTop: 14 }}>Son plus gros casse-tête</div><p style={{ margin: 0, fontSize: 14 }}>{r.casseTete}</p></>}
           </div>
-          {!m && <div className="bloc"><h2>Source</h2><p style={{ margin: 0, fontSize: 14 }}>Rendez-vous pris sur le site web, sans ambassadeur.</p></div>}
+          {!m && <div className="bloc"><h2>Source</h2><p style={{ margin: 0, fontSize: 14 }}>{r.source === "manuel" ? "Ajouté à la main dans la console, sans ambassadeur." : "Rendez-vous pris sur le site web, sans ambassadeur."}</p></div>}
           {m && <div className="bloc">
             <h2>L'ambassadeur qui l'a référé</h2>
             <div className="infos">

@@ -8,7 +8,7 @@ export default async function Aujourdhui() {
   const admin = await exigerAdmin();
   const { membres, references } = await adminTout();
   const ambassadeur = (id: string | null) => (id ? membres.find((m) => m.id === id) : undefined);
-  const source = (id: string | null) => (id ? `référé par ${ambassadeur(id)?.prenom ?? "?"}` : "pris sur le site web");
+  const source = (id: string | null, s?: string) => (id ? `référé par ${ambassadeur(id)?.prenom ?? "?"}` : s === "manuel" ? "ajouté à la main" : "pris sur le site web");
   const actifs = references.filter((r) => !r.fermee);
   // Étape 1 « Demande de rendez-vous » : à appeler, le premier rendez-vous en haut.
   const aAppeler = actifs.filter((r) => r.etape === 1).sort((a, b) => (a.rendezVous ?? a.creeLe).localeCompare(b.rendezVous ?? b.creeLe));
@@ -34,7 +34,7 @@ export default async function Aujourdhui() {
           {aAppeler.length + aVerser.length === 0 && <p className="vide">Rien à faire. Les nouvelles demandes de rendez-vous (liens et site web) apparaîtront ici.</p>}
           {aAppeler.map((r) => (
             <div className="tache" key={r.id}>
-              <div className="t-txt"><b>Appeler {r.contact}, {r.entreprise}</b><small>{r.cellulaire} · {r.rendezVous ? `rendez-vous le ${momentCourt(r.rendezVous)}` : r.moment} · {source(r.membreId)}</small></div>
+              <div className="t-txt"><b>Appeler {r.contact}, {r.entreprise}</b><small>{r.cellulaire} · {r.rendezVous ? `rendez-vous le ${momentCourt(r.rendezVous)}` : r.moment} · {source(r.membreId, r.source)}</small></div>
               <Link className="lien" href={`/admin/references/${r.id}`}>Ouvrir</Link>
             </div>
           ))}

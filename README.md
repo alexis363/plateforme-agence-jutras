@@ -102,7 +102,7 @@ Affichées avec le fonctionnement en 3 étapes dans « Comment ça fonctionne »
 | `lib/courriel.ts` | Boîte locale sur l'ordinateur, SendGrid en ligne (sans suivi des clics) |
 | `app/compte/` | Espace du membre : lien, statistiques, références, règles, services, profil |
 | `app/r/[slug]/` | Page d'arrivée d'un lien, avec la demande de rendez-vous |
-| `app/admin/` | Console : Aujourd'hui, Mes prospects (pipeline à fiches qu'on glisse), Ambassadeurs, Réglages (agenda). Clients, Suivis, Avis, Factures et Soutien viennent au bloc 2 |
+| `app/admin/` | Console : Aujourd'hui, Mes prospects (pipeline à fiches qu'on glisse ; « + Nouveau prospect » crée une fiche à la main, `source = 'manuel'`, 12 déc. 2026), Ambassadeurs, Réglages (agenda). Clients, Suivis, Avis, Factures et Soutien viennent au bloc 2 |
 
 Connexion par **courriel et mot de passe**, pour les membres comme pour la console (décision d'Alexis du 17 nov. 2026).
 Mots de passe hachés avec scrypt (`lib/motdepasse.ts`), 10 caractères minimum, blocage de 15 min après 5 essais ratés

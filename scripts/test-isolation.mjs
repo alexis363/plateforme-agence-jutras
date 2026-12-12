@@ -114,6 +114,10 @@ const suppRefB = await fetch(`${APP}/api/admin/references/${refB.id}`, { method:
 verifier(suppRefB.status === 403, "même l'ambassadeur ne peut pas supprimer sa propre référence");
 await relire();
 verifier(!!base().references.find((r) => r.id === refB.id), "la référence est toujours là");
+const creation = await fetch(`${APP}/api/admin/references`, { method: "POST", headers: { "Content-Type": "application/json", Cookie: sa.temoin }, body: JSON.stringify({ prenom: "Faux", nom: "", entreprise: `Faux ${id}`, cellulaire: "", courriel: "", casseTete: "", notes: "", etape: 1 }) });
+verifier(creation.status === 403, "un membre ne peut pas créer de prospect");
+const creationAnonyme = await fetch(`${APP}/api/admin/references`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prenom: "Faux", nom: "", entreprise: `Faux ${id}`, cellulaire: "", courriel: "", casseTete: "", notes: "", etape: 1 }) });
+verifier(creationAnonyme.status === 403, "sans session, aucun prospect ne se crée");
 const corpsReg = JSON.stringify({ duree: 60, pause: 0, disponibilites: {} });
 const reg = await fetch(`${APP}/api/admin/reglages`, { method: "PUT", headers: { "Content-Type": "application/json", Cookie: sa.temoin }, body: corpsReg });
 verifier(reg.status === 403, "un membre ne peut pas changer les réglages de l'agenda");

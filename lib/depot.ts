@@ -93,7 +93,7 @@ const refDe = (r: Ligne): Reference => ({
   metier: r.metier as string, cellulaire: r.cellulaire as string, courriel: r.courriel as string,
   casseTete: r.casse_tete as string, moment: r.moment as string, rendezVous: (r.rendez_vous as string) ?? null,
   evenementId: (r.evenement_id as string) ?? null, creeLe: r.cree_le as string, etape: r.etape as number,
-  source: r.source === "site" ? "site" : "lien",
+  source: r.source === "site" ? "site" : r.source === "manuel" ? "manuel" : "lien",
   fermee: (r.fermee as string) ?? null, notes: r.notes as string, historique: (r.historique as Evenement[]) ?? [],
 });
 
@@ -486,6 +486,30 @@ export async function creerRdvSite(d: Omit<RdvSite, "id" | "creeLe">): Promise<R
 }
 
 // ---------- Console d'admin (après exigerAdmin() seulement) ----------
+
+// Un prospect ajouté à la main par Alexis (12 déc. 2026) : sans ambassadeur, source « manuel », mêmes 6 étapes.
+export type NouveauProspect = { contact: string; entreprise: string; cellulaire: string; courriel: string; casseTete: string; notes: string; etape: number };
+
+export async function adminCreerProspect(d: NouveauProspect): Promise<Reference> {
+  const historique: Evenement[] = [{ le: maintenant(), quoi: "Ajouté à la main dans la console" }];
+  const etape = Math.min(Math.max(Math.round(d.etape), 1), 5);
+  if (moteur() === "supabase") {
+    return refDe(ok(await sb()!.from("refs").insert({
+      membre_id: null, source: "manuel", entreprise: d.entreprise, contact: d.contact, metier: "", cellulaire: d.cellulaire,
+      cellulaire_norm: normaliserCellulaire(d.cellulaire), courriel: d.courriel, casse_tete: d.casseTete,
+      moment: "Ajouté à la main", etape, notes: d.notes, historique,
+    }).select("*").single()) as Ligne);
+  }
+  return ecrire((b) => {
+    const r: Reference = {
+      id: randomUUID(), membreId: null, source: "manuel", entreprise: d.entreprise, contact: d.contact, metier: "",
+      cellulaire: d.cellulaire, courriel: d.courriel, casseTete: d.casseTete, moment: "Ajouté à la main",
+      rendezVous: null, evenementId: null, creeLe: maintenant(), etape, fermee: null, notes: d.notes, historique,
+    };
+    b.references.push(r);
+    return r;
+  });
+}
 
 export async function adminTout(): Promise<Pick<Base, "membres" | "references" | "visites">> {
   if (moteur() === "supabase") {
