@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { exigerAdmin } from "@/lib/session.ts";
-import { adminTout } from "@/lib/depot.ts";
+import { adminTout, adminCRM } from "@/lib/depot.ts";
+import NouveauClient from "../../clients/NouveauClient.tsx";
 import { RECOMPENSE, VALIDITE_MOIS, dateCourte, dateLongue } from "@/lib/regles.ts";
 import Actions from "./Actions.tsx";
 import SupprimerReference from "./SupprimerReference.tsx";
@@ -10,7 +11,7 @@ import { momentTexte } from "@/lib/agenda.ts";
 export default async function FicheReference({ params }: { params: Promise<{ id: string }> }) {
   await exigerAdmin();
   const { id } = await params;
-  const { membres, references } = await adminTout();
+  const [{ membres, references }, crm] = await Promise.all([adminTout(), adminCRM()]);
   const r = references.find((x) => x.id === id);
   if (!r) notFound();
   const m = r.membreId ? membres.find((x) => x.id === r.membreId) : undefined;
@@ -29,6 +30,20 @@ export default async function FicheReference({ params }: { params: Promise<{ id:
             <p className="note" style={{ marginTop: -6 }}>{m ? `L'ambassadeur voit l'étape dans son compte. À l'étape 5, versez sa récompense de ${RECOMPENSE} $ dans les 24 h, puis passez à 6.` : r.source === "manuel" ? "Prospect ajouté à la main : aucune récompense à verser." : "Prospect venu par le site web : aucune récompense à verser."}</p>
             <Actions id={r.id} etape={r.etape} fermee={r.fermee} notes={r.notes} />
           </div>
+          {r.etape >= 5 && !r.fermee && (() => {
+            const fiche = crm.clients.find((c) => c.refId === r.id);
+            return (
+              <div className="bloc">
+                <h2>Fiche client</h2>
+                {fiche
+                  ? <p style={{ margin: 0 }}><Link className="btn" href={`/admin/clients/${fiche.id}`}>Ouvrir la fiche client</Link></p>
+                  : <>
+                      <p className="note" style={{ marginTop: -6 }}>Il est client : créez sa fiche pour suivre ses factures et ses prochaines étapes.</p>
+                      <NouveauClient bouton="Créer la fiche client" prerempli={{ refId: r.id, entreprise: r.entreprise, contact: r.contact, courriel: r.courriel, cellulaire: r.cellulaire, notes: r.notes }} />
+                    </>}
+              </div>
+            );
+          })()}
           <div className="bloc zone-danger">
             <h2>Supprimer le prospect</h2>
             {r.fermee

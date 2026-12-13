@@ -73,6 +73,45 @@ export type Jeton = {
 // kairos : courriel du programme ambassadeur, envoyé avec l'en-tête Kairos (20 nov. 2026).
 export type CourrielLocal = { a: string; sujet: string; texte: string; lien: string | null; le: string; kairos?: boolean };
 
+// Le CRM des clients (bloc 2, demande d'Alexis du 12 déc. 2026) : la fiche, les factures envoyées, les prochaines étapes.
+// Les dates sans heure sont des chaînes « AAAA-MM-JJ ». Les montants sont en dollars. La facture elle-même (PDF)
+// reste dans le Google Drive de l'Agence : la console garde seulement le suivi et le lien.
+export type Client = {
+  id: string;
+  refId: string | null; // le prospect d'où il vient, s'il y en a un
+  entreprise: string;
+  contact: string;
+  courriel: string;
+  cellulaire: string;
+  produit: string; // « Kairos » pour l'instant
+  debut: string | null;
+  notes: string; // privées : la console seulement
+  creeLe: string;
+};
+
+export type Facture = {
+  id: string;
+  clientId: string;
+  numero: string; // AJ-AAAA-NNN
+  envoyeeLe: string;
+  echeance: string | null;
+  montant: number;
+  payeeLe: string | null;
+  lien: string; // le PDF dans le Google Drive
+  notes: string;
+  creeLe: string;
+};
+
+export type EtapeClient = {
+  id: string;
+  clientId: string;
+  quand: string;
+  quoi: string;
+  faite: boolean;
+  faiteLe: string | null;
+  creeLe: string;
+};
+
 export type Base = {
   membres: Membre[];
   references: Reference[];
@@ -81,4 +120,7 @@ export type Base = {
   visites: Visite[];
   jetons: Jeton[];
   courriels: CourrielLocal[]; // boîte locale, sur l'ordinateur seulement
+  clients?: Client[];
+  factures?: Facture[];
+  etapesClients?: EtapeClient[];
 };

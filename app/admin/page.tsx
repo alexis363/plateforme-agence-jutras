@@ -1,12 +1,18 @@
 import Link from "next/link";
 import { exigerAdmin } from "@/lib/session.ts";
-import { adminTout } from "@/lib/depot.ts";
+import { adminTout, adminCRM } from "@/lib/depot.ts";
+import { aujourdhui, jour, argent, statutFacture } from "@/lib/crm.ts";
 import { RECOMPENSE, dateCourte, dateLongue } from "@/lib/regles.ts";
 import { momentCourt } from "@/lib/agenda.ts";
 
 export default async function Aujourdhui() {
   const admin = await exigerAdmin();
-  const { membres, references } = await adminTout();
+  const [{ membres, references }, crm] = await Promise.all([adminTout(), adminCRM()]);
+  // Le CRM des clients (12 déc. 2026) : les étapes dues d'ici 7 jours et les factures en retard.
+  const ajd = aujourdhui();
+  const nomClient = (id: string) => crm.clients.find((c) => c.id === id)?.entreprise ?? "?";
+  const etapesDues = crm.etapes.filter((e) => !e.faite && e.quand <= aujourdhui(7)).sort((a, b) => a.quand.localeCompare(b.quand));
+  const enRetard = crm.factures.filter((f) => statutFacture(f, ajd) === "retard");
   const ambassadeur = (id: string | null) => (id ? membres.find((m) => m.id === id) : undefined);
   const source = (id: string | null, s?: string) => (id ? `référé par ${ambassadeur(id)?.prenom ?? "?"}` : s === "manuel" ? "ajouté à la main" : "pris sur le site web");
   const actifs = references.filter((r) => !r.fermee);
@@ -31,7 +37,19 @@ export default async function Aujourdhui() {
       <div className="deux">
         <div className="bloc">
           <h2>À faire</h2>
-          {aAppeler.length + aVerser.length === 0 && <p className="vide">Rien à faire. Les nouvelles demandes de rendez-vous (liens et site web) apparaîtront ici.</p>}
+          {aAppeler.length + aVerser.length + etapesDues.length + enRetard.length === 0 && <p className="vide">Rien à faire. Les nouvelles demandes de rendez-vous (liens et site web) apparaîtront ici.</p>}
+          {enRetard.map((f) => (
+            <div className="tache" key={f.id}>
+              <div className="t-txt"><b>Facture en retard : {f.numero}, {nomClient(f.clientId)}</b><small>{argent(f.montant)} · échéance le {jour(f.echeance)}</small></div>
+              <Link className="lien" href={`/admin/clients/${f.clientId}`}>Ouvrir</Link>
+            </div>
+          ))}
+          {etapesDues.map((e) => (
+            <div className="tache" key={e.id}>
+              <div className="t-txt"><b>{e.quoi}, {nomClient(e.clientId)}</b><small>{e.quand < ajd ? "En retard · " : ""}{jour(e.quand)}</small></div>
+              <Link className="lien" href={`/admin/clients/${e.clientId}`}>Ouvrir</Link>
+            </div>
+          ))}
           {aAppeler.map((r) => (
             <div className="tache" key={r.id}>
               <div className="t-txt"><b>Appeler {r.contact}, {r.entreprise}</b><small>{r.cellulaire} · {r.rendezVous ? `rendez-vous le ${momentCourt(r.rendezVous)}` : r.moment} · {source(r.membreId, r.source)}</small></div>

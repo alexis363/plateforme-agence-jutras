@@ -17,10 +17,10 @@ export default async function Console({ children }: { children: React.ReactNode 
         { href: "/admin/references", texte: "Mes prospects", icone: "lien", groupe: "Programme de référence", nb: aTraiter },
         { href: "/admin/membres", texte: "Ambassadeurs", icone: "personne", groupe: "Programme de référence" },
         // Les sections de la maquette qui viennent au bloc 2 (décembre 2026).
-        { href: "/admin/clients", texte: "Mes clients", icone: "groupe", groupe: "Clients", bientot: true },
-        { href: "/admin/suivis", texte: "Suivis", icone: "calendrier", groupe: "Clients", bientot: true },
+        { href: "/admin/clients", texte: "Mes clients", icone: "groupe", groupe: "Clients" },
+        { href: "/admin/suivis", texte: "Suivis", icone: "calendrier", groupe: "Clients" },
         { href: "/admin/avis", texte: "Avis des clients", icone: "etoile", groupe: "Clients", bientot: true },
-        { href: "/admin/factures", texte: "Factures", icone: "facture", groupe: "Argent et soutien", bientot: true },
+        { href: "/admin/factures", texte: "Factures", icone: "facture", groupe: "Argent et soutien" },
         { href: "/admin/soutien", texte: "Soutien", icone: "bulle", groupe: "Argent et soutien", bientot: true },
         { href: "/admin/reglages", texte: "Réglages", icone: "reglages", groupe: "Agence" },
       ]}

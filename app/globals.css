@@ -498,3 +498,25 @@ button.refuge-nom:focus-visible{outline:2px solid var(--k-olive);outline-offset:
 .nouveau-prospect{max-width:560px}
 .nouveau-prospect .np-deux{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:540px){.nouveau-prospect .np-deux{grid-template-columns:1fr}}
+
+/* Console, CRM des clients (12 déc. 2026) */
+.totaux-factures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.totaux-factures div{background:var(--bg);border:1px solid var(--bord);padding:10px 12px}
+.totaux-factures span{display:block;font-size:12px;color:var(--sec)}
+.totaux-factures b{font-family:var(--serif);font-weight:400;font-size:20px}
+.totaux-factures .du{border-left:3px solid var(--terra)}
+.actions-ligne{white-space:nowrap}
+.actions-ligne button+button{margin-left:12px}
+.form-ligne{margin-top:16px;padding-top:14px;border-top:1px solid var(--bord)}
+.etape-c{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bord)}
+.etape-c input{width:18px;height:18px;accent-color:var(--olive)}
+.etape-c b{font-weight:500;font-size:14px}
+.etape-c small{display:block;font-size:12px;color:var(--sec)}
+.etape-c.retard small{color:var(--bordeaux)}
+.etape-c.faite b{text-decoration:line-through;color:var(--sec)}
+.ajout-etape{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.ajout-etape input[type=date]{flex:0 0 150px}
+.ajout-etape input[name=quoi]{flex:1 1 220px}
+.ajout-etape input{padding:9px 10px;border:1px solid var(--bord);background:var(--carte);font:inherit;color:var(--ink);min-width:0}
+@media (max-width:600px){.totaux-factures{grid-template-columns:1fr}}
+.deux>*,.pile>*{min-width:0}

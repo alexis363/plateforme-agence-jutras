@@ -45,7 +45,8 @@ réservé, puis crée l'événement dans l'agenda (Google envoie l'invitation). 
 - **Brancher l'agenda** : `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` dans `.env.local`, puis `npm run google`
   (une fois) ; copier les trois `GOOGLE_*` dans Vercel. Sans eux, l'agenda est simulé : rien n'est bloqué ni créé.
 - **Base existante** : exécuter `supabase/migration-2026-11-18-rendez-vous.sql`, `supabase/migration-2026-11-18-rdv-site.sql`,
-  `supabase/migration-2026-11-18-reglages.sql`, puis `supabase/migration-2026-11-19-prospects.sql`, une fois chacun.
+  `supabase/migration-2026-11-18-reglages.sql`, `supabase/migration-2026-11-19-prospects.sql`, puis
+  `supabase/migration-2026-12-12-clients.sql`, une fois chacun.
 
 ### Le formulaire du site web
 
@@ -102,7 +103,7 @@ Affichées avec le fonctionnement en 3 étapes dans « Comment ça fonctionne »
 | `lib/courriel.ts` | Boîte locale sur l'ordinateur, SendGrid en ligne (sans suivi des clics) |
 | `app/compte/` | Espace du membre : lien, statistiques, références, règles, services, profil |
 | `app/r/[slug]/` | Page d'arrivée d'un lien, avec la demande de rendez-vous |
-| `app/admin/` | Console : Aujourd'hui, Mes prospects (pipeline à fiches qu'on glisse ; « + Nouveau prospect » crée une fiche à la main, `source = 'manuel'`, 12 déc. 2026), Ambassadeurs, Réglages (agenda). Clients, Suivis, Avis, Factures et Soutien viennent au bloc 2 |
+| `app/admin/` | Console : Aujourd'hui, Mes prospects (pipeline à fiches qu'on glisse ; « + Nouveau prospect » crée une fiche à la main, `source = 'manuel'`, 12 déc. 2026), Ambassadeurs, Réglages (agenda). **CRM des clients** (12 déc. 2026) : Mes clients (fiche, factures suivies, prochaines étapes), Factures, Suivis ; tables `clients`, `factures`, `etapes_client` (`migration-2026-12-12-clients.sql`). Le PDF d'une facture reste dans le Google Drive, la console garde le suivi et le lien. Avis et Soutien viennent plus tard |
 
 Connexion par **courriel et mot de passe**, pour les membres comme pour la console (décision d'Alexis du 17 nov. 2026).
 Mots de passe hachés avec scrypt (`lib/motdepasse.ts`), 10 caractères minimum, blocage de 15 min après 5 essais ratés

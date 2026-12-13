@@ -10,7 +10,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID, createHash, randomBytes } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Base, Membre, Reference, RdvSite, ReglagesAgenda, Jeton, CourrielLocal, Evenement } from "./types.ts";
+import type { Base, Membre, Reference, RdvSite, ReglagesAgenda, Jeton, CourrielLocal, Evenement, Client, Facture, EtapeClient } from "./types.ts";
 import { VALIDITE_MOIS } from "./regles.ts";
 
 const DOSSIER = path.join(process.cwd(), ".donnees");
@@ -567,6 +567,185 @@ export async function adminSupprimerReference(id: string): Promise<"ok" | "intro
     if (!r.fermee) return "ouverte";
     b.references = b.references.filter((x) => x.id !== id);
     return "ok";
+  });
+}
+
+// ---------- CRM des clients (après exigerAdmin() seulement, 12 déc. 2026) ----------
+
+const clientDe = (r: Ligne): Client => ({
+  id: r.id as string, refId: (r.ref_id as string) ?? null, entreprise: r.entreprise as string, contact: r.contact as string,
+  courriel: r.courriel as string, cellulaire: r.cellulaire as string, produit: r.produit as string, debut: (r.debut as string) ?? null,
+  notes: r.notes as string, creeLe: r.cree_le as string,
+});
+const factureDe = (r: Ligne): Facture => ({
+  id: r.id as string, clientId: r.client_id as string, numero: r.numero as string, envoyeeLe: r.envoyee_le as string,
+  echeance: (r.echeance as string) ?? null, montant: Number(r.montant), payeeLe: (r.payee_le as string) ?? null,
+  lien: r.lien as string, notes: r.notes as string, creeLe: r.cree_le as string,
+});
+const etapeDe = (r: Ligne): EtapeClient => ({
+  id: r.id as string, clientId: r.client_id as string, quand: r.quand as string, quoi: r.quoi as string,
+  faite: !!r.faite, faiteLe: (r.faite_le as string) ?? null, creeLe: r.cree_le as string,
+});
+
+export type CRM = { clients: Client[]; factures: Facture[]; etapes: EtapeClient[] };
+
+// Tout le CRM. Tant que la migration du 12 déc. 2026 n'est pas exécutée, les tables manquent : on renvoie du vide,
+// et la console l'indique au lieu de planter.
+export async function adminCRM(): Promise<CRM & { tablesManquantes?: boolean }> {
+  if (moteur() === "supabase") {
+    const [c, f, e] = await Promise.all([
+      sb()!.from("clients").select("*").order("entreprise"),
+      sb()!.from("factures").select("*").order("envoyee_le", { ascending: false }),
+      sb()!.from("etapes_client").select("*").order("quand"),
+    ]);
+    if (c.error || f.error || e.error) {
+      console.error(`CRM : ${(c.error ?? f.error ?? e.error)!.message}`);
+      return { clients: [], factures: [], etapes: [], tablesManquantes: true };
+    }
+    return { clients: liste(c).map(clientDe), factures: liste(f).map(factureDe), etapes: liste(e).map(etapeDe) };
+  }
+  const b = await lire();
+  return { clients: b.clients ?? [], factures: b.factures ?? [], etapes: b.etapesClients ?? [] };
+}
+
+export type NouveauClient = Omit<Client, "id" | "creeLe">;
+
+// Créer un client. Depuis un prospect (refId) : s'il a déjà sa fiche, on la renvoie au lieu d'en créer une deuxième.
+export async function adminCreerClient(d: NouveauClient): Promise<Client> {
+  if (moteur() === "supabase") {
+    if (d.refId) {
+      const deja = ok(await sb()!.from("clients").select("*").eq("ref_id", d.refId).maybeSingle());
+      if (deja) return clientDe(deja);
+    }
+    return clientDe(ok(await sb()!.from("clients").insert({
+      ref_id: d.refId, entreprise: d.entreprise, contact: d.contact, courriel: d.courriel, cellulaire: d.cellulaire,
+      produit: d.produit, debut: d.debut, notes: d.notes,
+    }).select("*").single()) as Ligne);
+  }
+  return ecrire((b) => {
+    b.clients ??= [];
+    const deja = d.refId ? b.clients.find((c) => c.refId === d.refId) : undefined;
+    if (deja) return deja;
+    const c: Client = { id: randomUUID(), ...d, creeLe: maintenant() };
+    b.clients.push(c);
+    return c;
+  });
+}
+
+export async function adminMajClient(id: string, d: Partial<Omit<Client, "id" | "creeLe" | "refId">>): Promise<boolean> {
+  if (moteur() === "supabase") {
+    const ligne: Ligne = {};
+    for (const [k, v] of Object.entries(d)) if (v !== undefined) ligne[k === "debut" ? "debut" : k] = v;
+    const r = ok(await sb()!.from("clients").update(ligne).eq("id", id).select("id"));
+    return (r as unknown[]).length > 0;
+  }
+  return ecrire((b) => {
+    const c = (b.clients ?? []).find((x) => x.id === id);
+    if (!c) return false;
+    Object.assign(c, Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)));
+    return true;
+  });
+}
+
+// Supprimer un client efface aussi ses factures suivies et ses étapes (le PDF, lui, reste dans le Drive).
+export async function adminSupprimerClient(id: string): Promise<boolean> {
+  if (moteur() === "supabase") {
+    const r = ok(await sb()!.from("clients").delete().eq("id", id).select("id"));
+    return (r as unknown[]).length > 0;
+  }
+  return ecrire((b) => {
+    const avant = (b.clients ?? []).length;
+    b.clients = (b.clients ?? []).filter((c) => c.id !== id);
+    b.factures = (b.factures ?? []).filter((f) => f.clientId !== id);
+    b.etapesClients = (b.etapesClients ?? []).filter((e) => e.clientId !== id);
+    return b.clients.length < avant;
+  });
+}
+
+export type NouvelleFacture = Omit<Facture, "id" | "creeLe" | "clientId" | "payeeLe">;
+
+export async function adminAjouterFacture(clientId: string, d: NouvelleFacture): Promise<Facture> {
+  if (moteur() === "supabase") {
+    return factureDe(ok(await sb()!.from("factures").insert({
+      client_id: clientId, numero: d.numero, envoyee_le: d.envoyeeLe, echeance: d.echeance, montant: d.montant, lien: d.lien, notes: d.notes,
+    }).select("*").single()) as Ligne);
+  }
+  return ecrire((b) => {
+    if (!(b.clients ?? []).some((c) => c.id === clientId)) throw new Error("Client introuvable");
+    b.factures ??= [];
+    const f: Facture = { id: randomUUID(), clientId, ...d, payeeLe: null, creeLe: maintenant() };
+    b.factures.push(f);
+    return f;
+  });
+}
+
+export async function adminMajFacture(id: string, d: { payeeLe?: string | null; lien?: string; notes?: string }): Promise<boolean> {
+  if (moteur() === "supabase") {
+    const ligne: Ligne = {};
+    if (d.payeeLe !== undefined) ligne.payee_le = d.payeeLe;
+    if (d.lien !== undefined) ligne.lien = d.lien;
+    if (d.notes !== undefined) ligne.notes = d.notes;
+    const r = ok(await sb()!.from("factures").update(ligne).eq("id", id).select("id"));
+    return (r as unknown[]).length > 0;
+  }
+  return ecrire((b) => {
+    const f = (b.factures ?? []).find((x) => x.id === id);
+    if (!f) return false;
+    if (d.payeeLe !== undefined) f.payeeLe = d.payeeLe;
+    if (d.lien !== undefined) f.lien = d.lien;
+    if (d.notes !== undefined) f.notes = d.notes;
+    return true;
+  });
+}
+
+export async function adminSupprimerFacture(id: string): Promise<boolean> {
+  if (moteur() === "supabase") {
+    const r = ok(await sb()!.from("factures").delete().eq("id", id).select("id"));
+    return (r as unknown[]).length > 0;
+  }
+  return ecrire((b) => {
+    const avant = (b.factures ?? []).length;
+    b.factures = (b.factures ?? []).filter((f) => f.id !== id);
+    return b.factures.length < avant;
+  });
+}
+
+export async function adminAjouterEtape(clientId: string, d: { quand: string; quoi: string }): Promise<EtapeClient> {
+  if (moteur() === "supabase") {
+    return etapeDe(ok(await sb()!.from("etapes_client").insert({ client_id: clientId, quand: d.quand, quoi: d.quoi }).select("*").single()) as Ligne);
+  }
+  return ecrire((b) => {
+    if (!(b.clients ?? []).some((c) => c.id === clientId)) throw new Error("Client introuvable");
+    b.etapesClients ??= [];
+    const e: EtapeClient = { id: randomUUID(), clientId, ...d, faite: false, faiteLe: null, creeLe: maintenant() };
+    b.etapesClients.push(e);
+    return e;
+  });
+}
+
+export async function adminMajEtape(id: string, faite: boolean, aujourdhui: string): Promise<boolean> {
+  if (moteur() === "supabase") {
+    const r = ok(await sb()!.from("etapes_client").update({ faite, faite_le: faite ? aujourdhui : null }).eq("id", id).select("id"));
+    return (r as unknown[]).length > 0;
+  }
+  return ecrire((b) => {
+    const e = (b.etapesClients ?? []).find((x) => x.id === id);
+    if (!e) return false;
+    e.faite = faite;
+    e.faiteLe = faite ? aujourdhui : null;
+    return true;
+  });
+}
+
+export async function adminSupprimerEtape(id: string): Promise<boolean> {
+  if (moteur() === "supabase") {
+    const r = ok(await sb()!.from("etapes_client").delete().eq("id", id).select("id"));
+    return (r as unknown[]).length > 0;
+  }
+  return ecrire((b) => {
+    const avant = (b.etapesClients ?? []).length;
+    b.etapesClients = (b.etapesClients ?? []).filter((e) => e.id !== id);
+    return b.etapesClients.length < avant;
   });
 }
 

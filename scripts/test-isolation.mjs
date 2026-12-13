@@ -98,7 +98,7 @@ verifier(!htmlA.includes(secret), "A ne voit PAS la référence de B");
 verifier(!(await (await page("/compte", sa.temoin)).text()).includes(secret), "l'accueil de A ne montre pas la référence de B");
 
 // 4. La console est fermée aux membres et aux visiteurs.
-for (const chemin of ["/admin", "/admin/references", "/admin/membres", "/admin/reglages"]) {
+for (const chemin of ["/admin", "/admin/references", "/admin/membres", "/admin/reglages", "/admin/clients", "/admin/factures", "/admin/suivis"]) {
   const r = await page(chemin, sa.temoin);
   verifier(r.status >= 300 && r.status < 400 && !(r.headers.get("location") ?? "").includes("/admin"), `un membre est renvoyé hors de ${chemin}`);
 }
@@ -118,6 +118,12 @@ const creation = await fetch(`${APP}/api/admin/references`, { method: "POST", he
 verifier(creation.status === 403, "un membre ne peut pas créer de prospect");
 const creationAnonyme = await fetch(`${APP}/api/admin/references`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prenom: "Faux", nom: "", entreprise: `Faux ${id}`, cellulaire: "", courriel: "", casseTete: "", notes: "", etape: 1 }) });
 verifier(creationAnonyme.status === 403, "sans session, aucun prospect ne se crée");
+const crmMembre = await fetch(`${APP}/api/admin/clients`, { method: "POST", headers: { "Content-Type": "application/json", Cookie: sa.temoin }, body: JSON.stringify({ refId: null, entreprise: `Faux ${id}`, contact: "", courriel: "", cellulaire: "", produit: "Kairos", debut: "", notes: "" }) });
+verifier(crmMembre.status === 403, "un membre ne peut pas créer de fiche client");
+for (const [url, methode] of [["/api/admin/clients/x", "PATCH"], ["/api/admin/clients/x/factures", "POST"], ["/api/admin/factures/x", "PATCH"], ["/api/admin/etapes/x", "DELETE"]]) {
+  const r = await fetch(`${APP}${url}`, { method: methode, headers: { "Content-Type": "application/json", Cookie: sa.temoin }, body: "{}" });
+  verifier(r.status === 403, `un membre est refusé : ${methode} ${url}`);
+}
 const corpsReg = JSON.stringify({ duree: 60, pause: 0, disponibilites: {} });
 const reg = await fetch(`${APP}/api/admin/reglages`, { method: "PUT", headers: { "Content-Type": "application/json", Cookie: sa.temoin }, body: corpsReg });
 verifier(reg.status === 403, "un membre ne peut pas changer les réglages de l'agenda");
