@@ -20,6 +20,7 @@ export type Evenement = { le: string; quoi: string };
 export type Reference = {
   id: string;
   membreId: string | null; // l'ambassadeur ; null pour un prospect venu par le site web
+  siteWeb: string; // le site web de l'entreprise du prospect, s'il en a un (13 déc. 2026)
   source: "lien" | "site" | "manuel"; // d'où vient le prospect : lien d'un ambassadeur, site web, ou ajouté à la main dans la console (12 déc. 2026)
   entreprise: string;
   contact: string;
@@ -83,6 +84,7 @@ export type Client = {
   contact: string;
   courriel: string;
   cellulaire: string;
+  siteWeb: string; // le site web de l'entreprise (13 déc. 2026)
   produit: string; // « Kairos » pour l'instant
   debut: string | null;
   notes: string; // privées : la console seulement

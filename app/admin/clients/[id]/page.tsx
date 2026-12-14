@@ -20,6 +20,7 @@ export default async function FicheClient({ params }: { params: Promise<{ id: st
       <h1 className="titre">{c.entreprise}</h1>
       <p className="sous">
         {c.contact}{c.produit ? ` · ${c.produit}` : ""}{c.debut ? ` · client depuis le ${jour(c.debut)}` : ""}
+        {c.siteWeb && <> · <a className="lien" href={c.siteWeb} target="_blank" rel="noopener">{c.siteWeb.replace(/^https?:\/\//i, "").replace(/^www\./i, "")} ↗</a></>}
         {c.refId && <> · <Link className="lien" href={`/admin/references/${c.refId}`}>voir le prospect</Link></>}
       </p>
       <div className="bloc" style={{ marginBottom: 20 }}>

@@ -24,7 +24,8 @@ create table if not exists membres (
 create table if not exists refs (
   id uuid primary key default gen_random_uuid(),
   membre_id uuid references membres(id) on delete cascade, -- null : prospect venu par le site web
-  source text not null default 'lien', -- « lien » (ambassadeur) ou « site » (19 nov. 2026)
+  source text not null default 'lien', -- « lien » (ambassadeur), « site » (19 nov. 2026) ou « manuel »
+  site_web text not null default '', -- le site web de l'entreprise (13 déc. 2026)
   entreprise text not null,
   contact text not null,
   metier text not null,
@@ -99,6 +100,7 @@ create table if not exists clients (
   contact text not null default '',
   courriel text not null default '',
   cellulaire text not null default '',
+  site_web text not null default '', -- le site web de l'entreprise (13 déc. 2026)
   produit text not null default 'Kairos',
   debut date,
   notes text not null default '',

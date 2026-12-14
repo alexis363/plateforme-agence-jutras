@@ -38,9 +38,10 @@ export function Infos({ client }: { client: Client }) {
         <label className="champ"><span>Cellulaire</span><input name="cellulaire" maxLength={20} defaultValue={client.cellulaire} /></label>
       </div>
       <div className="np-deux">
-        <label className="champ"><span>Produit</span><input name="produit" maxLength={40} defaultValue={client.produit} /></label>
+        <label className="champ"><span>Site web</span><input name="siteWeb" maxLength={300} placeholder="emondagejmf.com" defaultValue={client.siteWeb} /></label>
         <label className="champ"><span>Client depuis</span><input name="debut" type="date" defaultValue={client.debut ?? ""} /></label>
       </div>
+      <label className="champ"><span>Produit</span><input name="produit" maxLength={40} defaultValue={client.produit} /></label>
       <label className="champ"><span>Notes privées</span><textarea name="notes" maxLength={4000} defaultValue={client.notes} /></label>
       <button className="btn" disabled={occupe}>{occupe ? "Enregistrement…" : "Enregistrer"}</button>
       <span className="ok" style={{ marginLeft: 14 }} role="status">{msg}</span>

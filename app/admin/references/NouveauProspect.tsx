@@ -21,7 +21,7 @@ export default function NouveauProspect() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         prenom: f.get("prenom"), nom: f.get("nom") ?? "", entreprise: f.get("entreprise"), cellulaire: f.get("cellulaire") ?? "",
-        courriel: f.get("courriel") ?? "", casseTete: f.get("casseTete") ?? "", notes: f.get("notes") ?? "", etape: Number(f.get("etape")),
+        courriel: f.get("courriel") ?? "", siteWeb: f.get("siteWeb") ?? "", casseTete: f.get("casseTete") ?? "", notes: f.get("notes") ?? "", etape: Number(f.get("etape")),
       }),
     });
     const corps = await rep.json().catch(() => ({}));
@@ -48,6 +48,7 @@ export default function NouveauProspect() {
             <label className="champ"><span>Cellulaire</span><input name="cellulaire" inputMode="tel" placeholder="418-555-0123" /></label>
             <label className="champ"><span>Courriel</span><input name="courriel" type="email" maxLength={120} /></label>
           </div>
+          <label className="champ"><span>Site web</span><input name="siteWeb" maxLength={300} placeholder="emondagejmf.com" /></label>
           <label className="champ"><span>Étape</span>
             <select name="etape" defaultValue="1">
               {ETAPES.slice(0, 5).map((e, i) => <option key={e} value={i + 1}>{i + 1}. {e}</option>)}

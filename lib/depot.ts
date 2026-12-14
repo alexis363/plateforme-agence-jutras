@@ -94,6 +94,7 @@ const refDe = (r: Ligne): Reference => ({
   casseTete: r.casse_tete as string, moment: r.moment as string, rendezVous: (r.rendez_vous as string) ?? null,
   evenementId: (r.evenement_id as string) ?? null, creeLe: r.cree_le as string, etape: r.etape as number,
   source: r.source === "site" ? "site" : r.source === "manuel" ? "manuel" : "lien",
+  siteWeb: (r.site_web as string) ?? "",
   fermee: (r.fermee as string) ?? null, notes: r.notes as string, historique: (r.historique as Evenement[]) ?? [],
 });
 
@@ -423,7 +424,7 @@ export async function creerReference(membreId: string, d: NouvelleDemande): Prom
     if (!membre) throw new Error("Lien inactif");
     const deja = b.references.find((r) => !r.fermee && normaliserCellulaire(r.cellulaire) === cell && new Date(r.creeLe) > limite);
     const fermee = raisonFermeture(membre, d, deja);
-    const r: Reference = { id: randomUUID(), membreId, source: "lien", ...d, creeLe: maintenant(), etape: 1, fermee, notes: "", historique: historique(fermee) };
+    const r: Reference = { id: randomUUID(), membreId, source: "lien", siteWeb: "", ...d, creeLe: maintenant(), etape: 1, fermee, notes: "", historique: historique(fermee) };
     b.references.push(r);
     return r;
   });
@@ -479,7 +480,7 @@ export async function creerRdvSite(d: Omit<RdvSite, "id" | "creeLe">): Promise<R
     }).select("*").single()) as Ligne);
   }
   return ecrire((b) => {
-    const r: Reference = { id: randomUUID(), membreId: null, source: "site", ...d, creeLe: maintenant(), etape: 1, fermee: null, notes: "", historique };
+    const r: Reference = { id: randomUUID(), membreId: null, source: "site", siteWeb: "", ...d, creeLe: maintenant(), etape: 1, fermee: null, notes: "", historique };
     b.references.push(r);
     return r;
   });
@@ -488,7 +489,7 @@ export async function creerRdvSite(d: Omit<RdvSite, "id" | "creeLe">): Promise<R
 // ---------- Console d'admin (après exigerAdmin() seulement) ----------
 
 // Un prospect ajouté à la main par Alexis (12 déc. 2026) : sans ambassadeur, source « manuel », mêmes 6 étapes.
-export type NouveauProspect = { contact: string; entreprise: string; cellulaire: string; courriel: string; casseTete: string; notes: string; etape: number };
+export type NouveauProspect = { contact: string; entreprise: string; cellulaire: string; courriel: string; siteWeb: string; casseTete: string; notes: string; etape: number };
 
 export async function adminCreerProspect(d: NouveauProspect): Promise<Reference> {
   const historique: Evenement[] = [{ le: maintenant(), quoi: "Ajouté à la main dans la console" }];
@@ -497,12 +498,12 @@ export async function adminCreerProspect(d: NouveauProspect): Promise<Reference>
     return refDe(ok(await sb()!.from("refs").insert({
       membre_id: null, source: "manuel", entreprise: d.entreprise, contact: d.contact, metier: "", cellulaire: d.cellulaire,
       cellulaire_norm: normaliserCellulaire(d.cellulaire), courriel: d.courriel, casse_tete: d.casseTete,
-      moment: "Ajouté à la main", etape, notes: d.notes, historique,
+      moment: "Ajouté à la main", etape, notes: d.notes, historique, ...(d.siteWeb ? { site_web: d.siteWeb } : {}),
     }).select("*").single()) as Ligne);
   }
   return ecrire((b) => {
     const r: Reference = {
-      id: randomUUID(), membreId: null, source: "manuel", entreprise: d.entreprise, contact: d.contact, metier: "",
+      id: randomUUID(), membreId: null, source: "manuel", siteWeb: d.siteWeb, entreprise: d.entreprise, contact: d.contact, metier: "",
       cellulaire: d.cellulaire, courriel: d.courriel, casseTete: d.casseTete, moment: "Ajouté à la main",
       rendezVous: null, evenementId: null, creeLe: maintenant(), etape, fermee: null, notes: d.notes, historique,
     };
@@ -526,16 +527,17 @@ export async function adminTout(): Promise<Pick<Base, "membres" | "references" |
   }
   // Le fichier local d'avant le 19 nov. 2026 gardait les rendez-vous du site à part : ils deviennent des prospects.
   const { membres, references, rdvSite = [], visites } = await lire();
-  const duSite: Reference[] = rdvSite.map((s) => ({ ...s, membreId: null, source: "site", etape: 1, fermee: null, notes: "",
+  const duSite: Reference[] = rdvSite.map((s) => ({ ...s, membreId: null, source: "site", siteWeb: "", etape: 1, fermee: null, notes: "",
     historique: [{ le: s.creeLe, quoi: "Demande de rendez-vous sur le site web" }] }));
-  return { membres, references: [...references.map((r) => ({ ...r, source: r.source ?? "lien" })), ...duSite], visites };
+  return { membres, references: [...references.map((r) => ({ ...r, source: r.source ?? "lien", siteWeb: r.siteWeb ?? "" })), ...duSite], visites };
 }
 
-export async function adminMajReference(id: string, d: { etape?: number; fermee?: string | null; notes?: string; quoi?: string }): Promise<Reference | null> {
+export async function adminMajReference(id: string, d: { etape?: number; fermee?: string | null; notes?: string; siteWeb?: string; quoi?: string }): Promise<Reference | null> {
   const appliquer = (r: Reference) => {
     if (d.etape !== undefined && d.etape >= 1 && d.etape <= 6) r.etape = d.etape;
     if (d.fermee !== undefined) r.fermee = d.fermee;
     if (d.notes !== undefined) r.notes = d.notes;
+    if (d.siteWeb !== undefined) r.siteWeb = d.siteWeb;
     if (d.quoi) r.historique.push({ le: maintenant(), quoi: d.quoi });
     return r;
   };
@@ -543,7 +545,10 @@ export async function adminMajReference(id: string, d: { etape?: number; fermee?
     const ligne = ok(await sb()!.from("refs").select("*").eq("id", id).maybeSingle());
     if (!ligne) return null;
     const r = appliquer(refDe(ligne));
-    ok(await sb()!.from("refs").update({ etape: r.etape, fermee: r.fermee, notes: r.notes, historique: r.historique }).eq("id", id));
+    ok(await sb()!.from("refs").update({
+      etape: r.etape, fermee: r.fermee, notes: r.notes, historique: r.historique,
+      ...(d.siteWeb !== undefined ? { site_web: r.siteWeb } : {}), // la colonne vient de la migration du 13 déc. 2026
+    }).eq("id", id));
     return r;
   }
   return ecrire((b) => {
@@ -575,6 +580,7 @@ export async function adminSupprimerReference(id: string): Promise<"ok" | "intro
 const clientDe = (r: Ligne): Client => ({
   id: r.id as string, refId: (r.ref_id as string) ?? null, entreprise: r.entreprise as string, contact: r.contact as string,
   courriel: r.courriel as string, cellulaire: r.cellulaire as string, produit: r.produit as string, debut: (r.debut as string) ?? null,
+  siteWeb: (r.site_web as string) ?? "",
   notes: r.notes as string, creeLe: r.cree_le as string,
 });
 const factureDe = (r: Ligne): Facture => ({
@@ -619,7 +625,7 @@ export async function adminCreerClient(d: NouveauClient): Promise<Client> {
     }
     return clientDe(ok(await sb()!.from("clients").insert({
       ref_id: d.refId, entreprise: d.entreprise, contact: d.contact, courriel: d.courriel, cellulaire: d.cellulaire,
-      produit: d.produit, debut: d.debut, notes: d.notes,
+      produit: d.produit, debut: d.debut, notes: d.notes, ...(d.siteWeb ? { site_web: d.siteWeb } : {}),
     }).select("*").single()) as Ligne);
   }
   return ecrire((b) => {
@@ -635,7 +641,7 @@ export async function adminCreerClient(d: NouveauClient): Promise<Client> {
 export async function adminMajClient(id: string, d: Partial<Omit<Client, "id" | "creeLe" | "refId">>): Promise<boolean> {
   if (moteur() === "supabase") {
     const ligne: Ligne = {};
-    for (const [k, v] of Object.entries(d)) if (v !== undefined) ligne[k === "debut" ? "debut" : k] = v;
+    for (const [k, v] of Object.entries(d)) if (v !== undefined) ligne[k === "siteWeb" ? "site_web" : k] = v;
     const r = ok(await sb()!.from("clients").update(ligne).eq("id", id).select("id"));
     return (r as unknown[]).length > 0;
   }

@@ -5,6 +5,7 @@ import { adminTout, adminCRM } from "@/lib/depot.ts";
 import NouveauClient from "../../clients/NouveauClient.tsx";
 import { RECOMPENSE, VALIDITE_MOIS, dateCourte, dateLongue } from "@/lib/regles.ts";
 import Actions from "./Actions.tsx";
+import SiteWeb from "../../SiteWeb.tsx";
 import SupprimerReference from "./SupprimerReference.tsx";
 import { momentTexte } from "@/lib/agenda.ts";
 
@@ -39,7 +40,7 @@ export default async function FicheReference({ params }: { params: Promise<{ id:
                   ? <p style={{ margin: 0 }}><Link className="btn" href={`/admin/clients/${fiche.id}`}>Ouvrir la fiche client</Link></p>
                   : <>
                       <p className="note" style={{ marginTop: -6 }}>Il est client : créez sa fiche pour suivre ses factures et ses prochaines étapes.</p>
-                      <NouveauClient bouton="Créer la fiche client" prerempli={{ refId: r.id, entreprise: r.entreprise, contact: r.contact, courriel: r.courriel, cellulaire: r.cellulaire, notes: r.notes }} />
+                      <NouveauClient bouton="Créer la fiche client" prerempli={{ refId: r.id, entreprise: r.entreprise, contact: r.contact, courriel: r.courriel, cellulaire: r.cellulaire, siteWeb: r.siteWeb, notes: r.notes }} />
                     </>}
               </div>
             );
@@ -62,6 +63,7 @@ export default async function FicheReference({ params }: { params: Promise<{ id:
               <div><span>Contact</span><b>{r.contact}</b></div>
               <div><span>Cellulaire</span><b><a href={`tel:${r.cellulaire}`}>{r.cellulaire}</a></b></div>
               <div><span>Courriel</span><b>{r.courriel || "—"}</b></div>
+              <div><span>Site web</span><b><SiteWeb url={`/api/admin/references/${r.id}`} valeur={r.siteWeb} /></b></div>
               <div><span>Rendez-vous</span><b>{r.rendezVous ? momentTexte(r.rendezVous) : r.moment}</b></div>
               {m && <div><span>Attribué à l'ambassadeur jusqu'au</span><b>{dateLongue(expire.toISOString())}</b></div>}
             </div>

@@ -1,12 +1,14 @@
 import { z } from "zod";
 import { membreConnecte } from "@/lib/session.ts";
 import { adminMajClient, adminSupprimerClient } from "@/lib/depot.ts";
+import { champSite } from "@/lib/siteweb.ts";
 
 const Schema = z.object({
   entreprise: z.string().trim().min(2).max(80).optional(),
   contact: z.string().trim().max(80).optional(),
   courriel: z.union([z.literal(""), z.email().max(120)]).optional(),
   cellulaire: z.string().trim().max(20).optional(),
+  siteWeb: champSite.optional(),
   produit: z.string().trim().min(1).max(40).optional(),
   debut: z.union([z.literal(""), z.iso.date()]).optional(),
   notes: z.string().max(4000).optional(),
@@ -16,7 +18,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const admin = await membreConnecte();
   if (admin?.role !== "admin") return Response.json({ erreur: "Réservé à la console" }, { status: 403 });
   const d = Schema.safeParse(await req.json().catch(() => null));
-  if (!d.success) return Response.json({ erreur: "Vérifiez les champs." }, { status: 400 });
+  if (!d.success) return Response.json({ erreur: "Vérifiez les champs : le courriel, le site web et la date." }, { status: 400 });
   const { debut, ...reste } = d.data;
   const fait = await adminMajClient((await params).id, { ...reste, ...(debut !== undefined ? { debut: debut || null } : {}) });
   return fait ? Response.json({ ok: true }) : Response.json({ erreur: "Introuvable" }, { status: 404 });

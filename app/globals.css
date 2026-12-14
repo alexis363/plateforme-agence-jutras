@@ -520,3 +520,9 @@ button.refuge-nom:focus-visible{outline:2px solid var(--k-olive);outline-offset:
 .ajout-etape input{padding:9px 10px;border:1px solid var(--bord);background:var(--carte);font:inherit;color:var(--ink);min-width:0}
 @media (max-width:600px){.totaux-factures{grid-template-columns:1fr}}
 .deux>*,.pile>*{min-width:0}
+
+/* Le site web d'un prospect ou d'un client (13 déc. 2026) */
+.site-web{display:inline-flex;align-items:baseline;gap:12px;flex-wrap:wrap;font-weight:400}
+.site-web a{color:var(--terra-dk)}
+.site-web-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.site-web-form input{flex:1 1 180px;min-width:0;padding:7px 10px;border:1px solid var(--bord);background:var(--carte);font:inherit;font-weight:400;color:var(--ink)}

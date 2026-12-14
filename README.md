@@ -46,7 +46,8 @@ réservé, puis crée l'événement dans l'agenda (Google envoie l'invitation). 
   (une fois) ; copier les trois `GOOGLE_*` dans Vercel. Sans eux, l'agenda est simulé : rien n'est bloqué ni créé.
 - **Base existante** : exécuter `supabase/migration-2026-11-18-rendez-vous.sql`, `supabase/migration-2026-11-18-rdv-site.sql`,
   `supabase/migration-2026-11-18-reglages.sql`, `supabase/migration-2026-11-19-prospects.sql`, puis
-  `supabase/migration-2026-12-12-clients.sql`, une fois chacun.
+  `supabase/migration-2026-12-12-clients.sql`, puis `supabase/migration-2026-12-13-site-web.sql` (le site web d'un
+  prospect et d'un client), une fois chacun.
 
 ### Le formulaire du site web
 
