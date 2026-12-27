@@ -17,7 +17,7 @@ export default async function PageAvis() {
       <h1 className="titre">Avis des <em>clients</em></h1>
       <p className="sous">
         {avis.length ? `${avis.length} avis reçu${avis.length > 1 ? "s" : ""}, ${moyenne.toLocaleString("fr-CA", { maximumFractionDigits: 1 })} sur 5 en moyenne. ` : ""}
-        Un avis reste privé tant que le client n'a pas autorisé par écrit qu'on le publie.
+        Une fois autorisé par écrit, un avis peut être publié sur le site. La section du site apparaît avec le premier avis publié.
       </p>
       <div className="deux">
         <div className="bloc">

@@ -609,7 +609,7 @@ const etapeDe = (r: Ligne): EtapeClient => ({
 
 const avisDe = (r: Ligne): Avis => ({
   id: r.id as string, clientId: r.client_id as string, recuLe: r.recu_le as string, note: r.note as number,
-  texte: r.texte as string, publiable: !!r.publiable, aRegler: !!r.a_regler, creeLe: r.cree_le as string,
+  texte: r.texte as string, publiable: !!r.publiable, publie: !!r.publie, aRegler: !!r.a_regler, creeLe: r.cree_le as string,
 });
 const soutienDe = (r: Ligne): DemandeSoutien => ({
   id: r.id as string, clientId: r.client_id as string, ouverteLe: r.ouverte_le as string, sujet: r.sujet as string,
@@ -806,23 +806,46 @@ export async function adminAjouterAvis(clientId: string, d: Pick<Avis, "recuLe" 
     const c = (b.clients ?? []).find((x) => x.id === clientId);
     if (!c) throw new Error("Client introuvable");
     c.avisPrevu = null;
-    (b.avis ??= []).push({ id: randomUUID(), clientId, ...d, creeLe: maintenant() });
+    (b.avis ??= []).push({ id: randomUUID(), clientId, ...d, publie: false, creeLe: maintenant() });
   });
 }
 
-export async function adminMajAvis(id: string, d: { publiable?: boolean; aRegler?: boolean }): Promise<boolean> {
+// Retirer l'autorisation retire aussi l'avis du site. Publier sans autorisation est refusé.
+export async function adminMajAvis(id: string, d: { publiable?: boolean; publie?: boolean; aRegler?: boolean }): Promise<"ok" | "introuvable" | "pas-autorise" | "vide" | "prix"> {
+  const a = (await adminCRM()).avis.find((x) => x.id === id);
+  if (!a) return "introuvable";
+  const n = { publiable: d.publiable ?? a.publiable, publie: d.publie ?? a.publie, aRegler: d.aRegler ?? a.aRegler };
+  if (!n.publiable) {
+    if (d.publie) return "pas-autorise";
+    n.publie = false;
+  }
+  if (d.publie && !a.texte.trim()) return "vide";
+  if (d.publie && /\$|dollar|piastre/i.test(a.texte)) return "prix"; // aucun prix sur le site, jamais
   if (moteur() === "supabase") {
-    const ligne: Ligne = {};
-    if (d.publiable !== undefined) ligne.publiable = d.publiable;
-    if (d.aRegler !== undefined) ligne.a_regler = d.aRegler;
-    return (ok(await sb()!.from("avis").update(ligne).eq("id", id).select("id")) as unknown[]).length > 0;
+    const r = ok(await sb()!.from("avis").update({ publiable: n.publiable, publie: n.publie, a_regler: n.aRegler }).eq("id", id).select("id")) as unknown[];
+    return r.length ? "ok" : "introuvable";
   }
   return ecrire((b) => {
-    const a = (b.avis ?? []).find((x) => x.id === id);
-    if (!a) return false;
-    if (d.publiable !== undefined) a.publiable = d.publiable;
-    if (d.aRegler !== undefined) a.aRegler = d.aRegler;
-    return true;
+    const x = (b.avis ?? []).find((y) => y.id === id);
+    if (!x) return "introuvable" as const;
+    Object.assign(x, n);
+    return "ok" as const;
+  });
+}
+
+// Les avis montrés sur www.agencejutras.com : publics. Seulement ce qui s'affiche, rien d'autre de la fiche du client.
+export type AvisPublic = { note: number; texte: string; contact: string; entreprise: string };
+export async function avisPublies(): Promise<AvisPublic[]> {
+  if (moteur() === "supabase") {
+    const r = ok(await sb()!.from("avis").select("note, texte, clients!inner(contact, entreprise)")
+      .eq("publie", true).eq("publiable", true).order("recu_le", { ascending: false }).order("id").limit(30)) as unknown as
+      { note: number; texte: string; clients: { contact: string; entreprise: string } }[];
+    return r.map((x) => ({ note: x.note, texte: x.texte, contact: x.clients.contact, entreprise: x.clients.entreprise }));
+  }
+  const b = await lire();
+  return (b.avis ?? []).filter((x) => x.publie && x.publiable).sort((x, y) => y.recuLe.localeCompare(x.recuLe)).flatMap((x) => {
+    const c = (b.clients ?? []).find((y) => y.id === x.clientId);
+    return c ? [{ note: x.note, texte: x.texte, contact: c.contact, entreprise: c.entreprise }] : [];
   });
 }
 

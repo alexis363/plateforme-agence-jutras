@@ -65,7 +65,11 @@ export function ListeAvis({ avis, clients, seul = false }: { avis: Avis[]; clien
           {a.texte && <p>« {a.texte} »</p>}
           <div className="suivi-actions">
             {a.aRegler && <span className="pastille p-alerte">À régler</span>}
-            <span className={`pastille ${a.publiable ? "p-ok" : "p-neutre"}`}>{a.publiable ? "Publication autorisée" : "Privé"}</span>
+            <span className={`pastille ${a.publiable ? "p-ok" : "p-neutre"}`}>{a.publie ? "Sur le site" : a.publiable ? "Publication autorisée" : "Privé"}</span>
+            {a.publiable && (
+              <button type="button" className={a.publie ? "lien" : "btn-2 btn-publier"} disabled={occupe} onClick={() => agir(`/api/admin/avis/${a.id}`, "PATCH", { publie: !a.publie }, a.publie ? undefined
+                : `Publier cet avis sur www.agencejutras.com?\n\n${a.note} sur 5\n« ${a.texte} »\n\nIl sera signé du nom du contact et de l'entreprise (${nom(a.clientId)}). Vérifiez que le client a accepté ce texte exact, sans prix ni gain non mesuré.`)}>{a.publie ? "Retirer du site" : "Publier sur le site"}</button>
+            )}
             <button type="button" className="lien" disabled={occupe} onClick={() => agir(`/api/admin/avis/${a.id}`, "PATCH", { aRegler: !a.aRegler })}>{a.aRegler ? "C'est réglé" : "À régler"}</button>
             <button type="button" className="lien" disabled={occupe} onClick={() => agir(`/api/admin/avis/${a.id}`, "PATCH", { publiable: !a.publiable }, a.publiable ? undefined : "Le client a-t-il autorisé par écrit la publication de son avis?")}>{a.publiable ? "Remettre privé" : "Autorisé par écrit"}</button>
             <button type="button" className="lien-danger" disabled={occupe} onClick={() => agir(`/api/admin/avis/${a.id}`, "DELETE", undefined, "Supprimer cet avis?")}>Supprimer</button>

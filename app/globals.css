@@ -558,3 +558,4 @@ nav.cote .recherche-liste a{display:grid;grid-template-columns:minmax(0,1fr);gap
 .etoiles{color:var(--terra-dk);letter-spacing:.08em}
 .etoiles i{font-style:normal;color:var(--bord)}
 @media (max-width:600px){.np-trois{grid-template-columns:1fr}}
+.btn-publier{padding:7px 14px;font-size:12px}

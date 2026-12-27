@@ -132,6 +132,10 @@ verifier(reg.status === 403, "un membre ne peut pas changer les réglages de l'a
 const regAnonyme = await fetch(`${APP}/api/admin/reglages`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: corpsReg });
 verifier(regAnonyme.status === 403, "sans session, les réglages ne changent pas");
 
+// Les avis publiés sont publics : seulement ce que le site affiche, jamais un identifiant ni une coordonnée.
+const avisPublics = await fetch(`${APP}/api/avis`);
+verifier(avisPublics.ok && (await avisPublics.json()).avis.every((a) => Object.keys(a).sort().join() === "contact,entreprise,note,texte"), "les avis publics ne montrent que la note, le texte et le nom");
+
 // 5. Sans session, ou avec un témoin falsifié : renvoyé à la connexion.
 verifier(((await page("/compte")).headers.get("location") ?? "").includes("/connexion"), "sans session, /compte renvoie à la connexion");
 verifier(((await page("/compte/qui-referer")).headers.get("location") ?? "").includes("/connexion"), "sans session, « Qui référer ? » renvoie à la connexion");

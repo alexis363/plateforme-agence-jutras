@@ -128,6 +128,7 @@ export type Avis = {
   note: number; // 1 à 5
   texte: string;
   publiable: boolean; // autorisation écrite reçue
+  publie: boolean; // affiché sur www.agencejutras.com (seulement si publiable)
   aRegler: boolean; // l'avis demande une correction de notre part
   creeLe: string;
 };

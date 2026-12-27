@@ -48,7 +48,14 @@ réservé, puis crée l'événement dans l'agenda (Google envoie l'invitation). 
   `supabase/migration-2026-11-18-reglages.sql`, `supabase/migration-2026-11-19-prospects.sql`, puis
   `supabase/migration-2026-12-12-clients.sql`, `supabase/migration-2026-12-13-site-web.sql` (le site web d'un
   prospect et d'un client), puis `supabase/migration-2026-12-27-visites.sql` (la base compte les visites) et
-  `supabase/migration-2026-12-27-avis-soutien.sql` (abonnement mensuel, avis, soutien), une fois chacun.
+  `supabase/migration-2026-12-27-avis-soutien.sql` (abonnement mensuel, avis, soutien) et
+  `supabase/migration-2026-12-27-avis-publies.sql` (publier un avis), une fois chacun.
+
+### Les avis sur le site web
+
+Dans la console, « Publier sur le site » (visible une fois l'avis autorisé par écrit) l'affiche sur www.agencejutras.com, juste après
+la section Kairos. Le site lit `GET /api/avis` ; sans avis publié, ou si la plateforme ne répond pas, la section reste invisible
+(demande d'Alexis du 27 déc. 2026).
 
 ### Le formulaire du site web
 
@@ -127,6 +134,6 @@ envoie un lien valide 30 min, à usage unique.
 ## Règles du projet
 
 - Interface et code en français québécois. On tutoie les ambassadeurs dans leur espace ; le reste vouvoie (20 nov. 2026).
-- **Aucun prix de l'Agence Jutras, aucun gain chiffré, aucun témoignage** sur les pages publiques. La récompense de 100 $ n'est pas un prix.
+- **Aucun prix de l'Agence Jutras, aucun gain chiffré, aucun témoignage non autorisé par écrit** sur les pages publiques. Un avis va sur le site seulement s'il est autorisé **et** publié dans la console. La récompense de 100 $ n'est pas un prix.
 - Données de démonstration **fictives** (`scripts/demo-local.mjs`). Aucune donnée réelle dans `.donnees/` ni dans Git.
 - Clés : seulement dans `.env.local`. Commit et push seulement quand Alexis le demande.

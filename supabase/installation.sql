@@ -187,3 +187,8 @@ alter table avis enable row level security;
 alter table soutien enable row level security;
 revoke all on avis, soutien from anon, authenticated;
 grant all on avis, soutien to service_role;
+
+-- Publier un avis sur le site : jamais sans l'autorisation écrite du client (27 déc. 2026).
+alter table avis add column if not exists publie boolean not null default false;
+alter table avis drop constraint if exists avis_publie_autorise;
+alter table avis add constraint avis_publie_autorise check (not publie or publiable);
