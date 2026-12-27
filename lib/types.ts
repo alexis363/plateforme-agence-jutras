@@ -87,6 +87,11 @@ export type Client = {
   siteWeb: string; // le site web de l'entreprise (13 déc. 2026)
   produit: string; // « Kairos » pour l'instant
   debut: string | null;
+  // L'abonnement mensuel (27 déc. 2026) : le montant, la date de la première facture prévue, la fin s'il y en a une.
+  aboMontant: number | null;
+  aboDebut: string | null;
+  aboFin: string | null;
+  avisPrevu: string | null; // quand lui demander son prochain avis
   notes: string; // privées : la console seulement
   creeLe: string;
 };
@@ -99,6 +104,7 @@ export type Facture = {
   echeance: string | null;
   montant: number;
   payeeLe: string | null;
+  periode: string | null; // la date prévue, quand la facture vient de l'abonnement mensuel
   lien: string; // le PDF dans le Google Drive
   notes: string;
   creeLe: string;
@@ -114,6 +120,29 @@ export type EtapeClient = {
   creeLe: string;
 };
 
+// Un avis reçu d'un client. Il reste privé tant que le client n'a pas autorisé par écrit qu'on le publie.
+export type Avis = {
+  id: string;
+  clientId: string;
+  recuLe: string;
+  note: number; // 1 à 5
+  texte: string;
+  publiable: boolean; // autorisation écrite reçue
+  aRegler: boolean; // l'avis demande une correction de notre part
+  creeLe: string;
+};
+
+// Une demande de soutien. Alexis l'inscrit lui-même : les clients n'ont pas encore leur espace.
+export type DemandeSoutien = {
+  id: string;
+  clientId: string;
+  ouverteLe: string;
+  sujet: string;
+  details: string;
+  regleeLe: string | null;
+  creeLe: string;
+};
+
 export type Base = {
   membres: Membre[];
   references: Reference[];
@@ -125,4 +154,6 @@ export type Base = {
   clients?: Client[];
   factures?: Facture[];
   etapesClients?: EtapeClient[];
+  avis?: Avis[];
+  soutien?: DemandeSoutien[];
 };

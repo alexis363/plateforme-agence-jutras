@@ -9,8 +9,9 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID, createHash, randomBytes } from "node:crypto";
+import { cache } from "react";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Base, Membre, Reference, RdvSite, ReglagesAgenda, Jeton, CourrielLocal, Evenement, Client, Facture, EtapeClient } from "./types.ts";
+import type { Base, Membre, Reference, RdvSite, ReglagesAgenda, Jeton, CourrielLocal, Evenement, Client, Facture, EtapeClient, Avis, DemandeSoutien } from "./types.ts";
 import { VALIDITE_MOIS } from "./regles.ts";
 import { toutesLesPages } from "./pages.ts";
 
@@ -515,7 +516,7 @@ export async function adminCreerProspect(d: NouveauProspect): Promise<Reference>
   });
 }
 
-export async function adminTout(): Promise<Pick<Base, "membres" | "references">> {
+export const adminTout = cache(async (): Promise<Pick<Base, "membres" | "references">> => {
   if (moteur() === "supabase") {
     const [m, r] = await Promise.all([
       toutesLesPages((de, a) => sb()!.from("membres").select("*", { count: "exact" }).order("id").range(de, a)),
@@ -528,7 +529,7 @@ export async function adminTout(): Promise<Pick<Base, "membres" | "references">>
   const duSite: Reference[] = rdvSite.map((s) => ({ ...s, membreId: null, source: "site", siteWeb: "", etape: 1, fermee: null, notes: "",
     historique: [{ le: s.creeLe, quoi: "Demande de rendez-vous sur le site web" }] }));
   return { membres, references: [...references.map((r) => ({ ...r, source: r.source ?? "lien", siteWeb: r.siteWeb ?? "" })), ...duSite] };
-}
+});
 
 // Le nombre de visites de chaque ambassadeur. C'est la base qui compte (vue visites_par_membre, 27 déc. 2026) :
 // la console ne télécharge plus chaque visite.
@@ -590,12 +591,15 @@ export async function adminSupprimerReference(id: string): Promise<"ok" | "intro
 const clientDe = (r: Ligne): Client => ({
   id: r.id as string, refId: (r.ref_id as string) ?? null, entreprise: r.entreprise as string, contact: r.contact as string,
   courriel: r.courriel as string, cellulaire: r.cellulaire as string, produit: r.produit as string, debut: (r.debut as string) ?? null,
+  aboMontant: r.abo_montant == null ? null : Number(r.abo_montant), aboDebut: (r.abo_debut as string) ?? null,
+  aboFin: (r.abo_fin as string) ?? null, avisPrevu: (r.avis_prevu as string) ?? null,
   siteWeb: (r.site_web as string) ?? "",
   notes: r.notes as string, creeLe: r.cree_le as string,
 });
 const factureDe = (r: Ligne): Facture => ({
   id: r.id as string, clientId: r.client_id as string, numero: r.numero as string, envoyeeLe: r.envoyee_le as string,
   echeance: (r.echeance as string) ?? null, montant: Number(r.montant), payeeLe: (r.payee_le as string) ?? null,
+  periode: (r.periode as string) ?? null,
   lien: r.lien as string, notes: r.notes as string, creeLe: r.cree_le as string,
 });
 const etapeDe = (r: Ligne): EtapeClient => ({
@@ -603,29 +607,41 @@ const etapeDe = (r: Ligne): EtapeClient => ({
   faite: !!r.faite, faiteLe: (r.faite_le as string) ?? null, creeLe: r.cree_le as string,
 });
 
-export type CRM = { clients: Client[]; factures: Facture[]; etapes: EtapeClient[] };
+const avisDe = (r: Ligne): Avis => ({
+  id: r.id as string, clientId: r.client_id as string, recuLe: r.recu_le as string, note: r.note as number,
+  texte: r.texte as string, publiable: !!r.publiable, aRegler: !!r.a_regler, creeLe: r.cree_le as string,
+});
+const soutienDe = (r: Ligne): DemandeSoutien => ({
+  id: r.id as string, clientId: r.client_id as string, ouverteLe: r.ouverte_le as string, sujet: r.sujet as string,
+  details: r.details as string, regleeLe: (r.reglee_le as string) ?? null, creeLe: r.cree_le as string,
+});
+
+export type CRM = { clients: Client[]; factures: Facture[]; etapes: EtapeClient[]; avis: Avis[]; soutien: DemandeSoutien[] };
 
 // Tout le CRM. Tant que la migration du 12 déc. 2026 n'est pas exécutée, les tables manquent : on renvoie du vide,
 // et la console l'indique au lieu de planter.
-export async function adminCRM(): Promise<CRM & { tablesManquantes?: boolean }> {
+// « cache » : le menu et la page partagent la même lecture, le temps d'un affichage.
+export const adminCRM = cache(async (): Promise<CRM & { tablesManquantes?: boolean }> => {
   if (moteur() === "supabase") {
     try {
-      const [c, f, e] = await Promise.all([
+      const [c, f, e, v, d] = await Promise.all([
         toutesLesPages((de, a) => sb()!.from("clients").select("*", { count: "exact" }).order("entreprise").order("id").range(de, a)),
         toutesLesPages((de, a) => sb()!.from("factures").select("*", { count: "exact" }).order("envoyee_le", { ascending: false }).order("id").range(de, a)),
         toutesLesPages((de, a) => sb()!.from("etapes_client").select("*", { count: "exact" }).order("quand").order("id").range(de, a)),
+        toutesLesPages((de, a) => sb()!.from("avis").select("*", { count: "exact" }).order("recu_le", { ascending: false }).order("id").range(de, a)),
+        toutesLesPages((de, a) => sb()!.from("soutien").select("*", { count: "exact" }).order("ouverte_le", { ascending: false }).order("id").range(de, a)),
       ]);
-      return { clients: c.map(clientDe), factures: f.map(factureDe), etapes: e.map(etapeDe) };
+      return { clients: c.map(clientDe), factures: f.map(factureDe), etapes: e.map(etapeDe), avis: v.map(avisDe), soutien: d.map(soutienDe) };
     } catch (err) {
       console.error(`CRM : ${(err as Error).message}`);
-      return { clients: [], factures: [], etapes: [], tablesManquantes: true };
+      return { clients: [], factures: [], etapes: [], avis: [], soutien: [], tablesManquantes: true };
     }
   }
   const b = await lire();
-  return { clients: b.clients ?? [], factures: b.factures ?? [], etapes: b.etapesClients ?? [] };
-}
+  return { clients: b.clients ?? [], factures: b.factures ?? [], etapes: b.etapesClients ?? [], avis: b.avis ?? [], soutien: b.soutien ?? [] };
+});
 
-export type NouveauClient = Omit<Client, "id" | "creeLe">;
+export type NouveauClient = Omit<Client, "id" | "creeLe" | "aboMontant" | "aboDebut" | "aboFin" | "avisPrevu">;
 
 // Créer un client. Depuis un prospect (refId) : s'il a déjà sa fiche, on la renvoie au lieu d'en créer une deuxième.
 export async function adminCreerClient(d: NouveauClient): Promise<Client> {
@@ -643,16 +659,20 @@ export async function adminCreerClient(d: NouveauClient): Promise<Client> {
     b.clients ??= [];
     const deja = d.refId ? b.clients.find((c) => c.refId === d.refId) : undefined;
     if (deja) return deja;
-    const c: Client = { id: randomUUID(), ...d, creeLe: maintenant() };
+    const c: Client = { id: randomUUID(), ...d, aboMontant: null, aboDebut: null, aboFin: null, avisPrevu: null, creeLe: maintenant() };
     b.clients.push(c);
     return c;
   });
 }
 
+const COLONNES_CLIENT: Record<string, string> = {
+  siteWeb: "site_web", aboMontant: "abo_montant", aboDebut: "abo_debut", aboFin: "abo_fin", avisPrevu: "avis_prevu",
+};
+
 export async function adminMajClient(id: string, d: Partial<Omit<Client, "id" | "creeLe" | "refId">>): Promise<boolean> {
   if (moteur() === "supabase") {
     const ligne: Ligne = {};
-    for (const [k, v] of Object.entries(d)) if (v !== undefined) ligne[k === "siteWeb" ? "site_web" : k] = v;
+    for (const [k, v] of Object.entries(d)) if (v !== undefined) ligne[COLONNES_CLIENT[k] ?? k] = v;
     const r = ok(await sb()!.from("clients").update(ligne).eq("id", id).select("id"));
     return (r as unknown[]).length > 0;
   }
@@ -675,21 +695,28 @@ export async function adminSupprimerClient(id: string): Promise<boolean> {
     b.clients = (b.clients ?? []).filter((c) => c.id !== id);
     b.factures = (b.factures ?? []).filter((f) => f.clientId !== id);
     b.etapesClients = (b.etapesClients ?? []).filter((e) => e.clientId !== id);
+    b.avis = (b.avis ?? []).filter((a) => a.clientId !== id);
+    b.soutien = (b.soutien ?? []).filter((d) => d.clientId !== id);
     return b.clients.length < avant;
   });
 }
 
 export type NouvelleFacture = Omit<Facture, "id" | "creeLe" | "clientId" | "payeeLe">;
 
-export async function adminAjouterFacture(clientId: string, d: NouvelleFacture): Promise<Facture> {
+// Une facture de l'abonnement (periode) ne s'inscrit qu'une fois par mois : la base le refuse aussi (factures_periode).
+export async function adminAjouterFacture(clientId: string, d: NouvelleFacture): Promise<Facture | "mois-deja-facture"> {
   if (moteur() === "supabase") {
-    return factureDe(ok(await sb()!.from("factures").insert({
+    const r = await sb()!.from("factures").insert({
       client_id: clientId, numero: d.numero, envoyee_le: d.envoyeeLe, echeance: d.echeance, montant: d.montant, lien: d.lien, notes: d.notes,
-    }).select("*").single()) as Ligne);
+      periode: d.periode,
+    }).select("*").single();
+    if (r.error?.code === "23505") return "mois-deja-facture";
+    return factureDe(ok(r) as Ligne);
   }
   return ecrire((b) => {
     if (!(b.clients ?? []).some((c) => c.id === clientId)) throw new Error("Client introuvable");
     b.factures ??= [];
+    if (d.periode && b.factures.some((f) => f.clientId === clientId && f.periode === d.periode)) return "mois-deja-facture" as const;
     const f: Facture = { id: randomUUID(), clientId, ...d, payeeLe: null, creeLe: maintenant() };
     b.factures.push(f);
     return f;
@@ -763,6 +790,75 @@ export async function adminSupprimerEtape(id: string): Promise<boolean> {
     const avant = (b.etapesClients ?? []).length;
     b.etapesClients = (b.etapesClients ?? []).filter((e) => e.id !== id);
     return b.etapesClients.length < avant;
+  });
+}
+
+// ---------- Avis et soutien (après exigerAdmin() seulement, 27 déc. 2026) ----------
+
+// Inscrire un avis reçu règle aussi le rappel « demander un avis » de ce client.
+export async function adminAjouterAvis(clientId: string, d: Pick<Avis, "recuLe" | "note" | "texte" | "publiable" | "aRegler">): Promise<void> {
+  if (moteur() === "supabase") {
+    ok(await sb()!.from("avis").insert({ client_id: clientId, recu_le: d.recuLe, note: d.note, texte: d.texte, publiable: d.publiable, a_regler: d.aRegler }));
+    ok(await sb()!.from("clients").update({ avis_prevu: null }).eq("id", clientId));
+    return;
+  }
+  await ecrire((b) => {
+    const c = (b.clients ?? []).find((x) => x.id === clientId);
+    if (!c) throw new Error("Client introuvable");
+    c.avisPrevu = null;
+    (b.avis ??= []).push({ id: randomUUID(), clientId, ...d, creeLe: maintenant() });
+  });
+}
+
+export async function adminMajAvis(id: string, d: { publiable?: boolean; aRegler?: boolean }): Promise<boolean> {
+  if (moteur() === "supabase") {
+    const ligne: Ligne = {};
+    if (d.publiable !== undefined) ligne.publiable = d.publiable;
+    if (d.aRegler !== undefined) ligne.a_regler = d.aRegler;
+    return (ok(await sb()!.from("avis").update(ligne).eq("id", id).select("id")) as unknown[]).length > 0;
+  }
+  return ecrire((b) => {
+    const a = (b.avis ?? []).find((x) => x.id === id);
+    if (!a) return false;
+    if (d.publiable !== undefined) a.publiable = d.publiable;
+    if (d.aRegler !== undefined) a.aRegler = d.aRegler;
+    return true;
+  });
+}
+
+export async function adminAjouterSoutien(clientId: string, d: Pick<DemandeSoutien, "ouverteLe" | "sujet" | "details">): Promise<void> {
+  if (moteur() === "supabase") {
+    ok(await sb()!.from("soutien").insert({ client_id: clientId, ouverte_le: d.ouverteLe, sujet: d.sujet, details: d.details }));
+    return;
+  }
+  await ecrire((b) => {
+    if (!(b.clients ?? []).some((c) => c.id === clientId)) throw new Error("Client introuvable");
+    (b.soutien ??= []).push({ id: randomUUID(), clientId, ...d, regleeLe: null, creeLe: maintenant() });
+  });
+}
+
+export async function adminMajSoutien(id: string, regleeLe: string | null): Promise<boolean> {
+  if (moteur() === "supabase") {
+    return (ok(await sb()!.from("soutien").update({ reglee_le: regleeLe }).eq("id", id).select("id")) as unknown[]).length > 0;
+  }
+  return ecrire((b) => {
+    const d = (b.soutien ?? []).find((x) => x.id === id);
+    if (!d) return false;
+    d.regleeLe = regleeLe;
+    return true;
+  });
+}
+
+export async function adminSupprimerSuivi(table: "avis" | "soutien", id: string): Promise<boolean> {
+  if (moteur() === "supabase") {
+    return (ok(await sb()!.from(table).delete().eq("id", id).select("id")) as unknown[]).length > 0;
+  }
+  return ecrire((b) => {
+    const liste: { id: string }[] = b[table] ?? [];
+    const i = liste.findIndex((x) => x.id === id);
+    if (i < 0) return false;
+    liste.splice(i, 1);
+    return true;
   });
 }
 

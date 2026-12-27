@@ -12,7 +12,12 @@ const Schema = z.object({
   produit: z.string().trim().min(1).max(40).optional(),
   debut: z.union([z.literal(""), z.iso.date()]).optional(),
   notes: z.string().max(4000).optional(),
-});
+  aboMontant: z.number().positive().max(100_000).nullable().optional(),
+  aboDebut: z.iso.date().nullable().optional(),
+  aboFin: z.iso.date().nullable().optional(),
+  avisPrevu: z.iso.date().nullable().optional(),
+}).refine((d) => !d.aboMontant || !!d.aboDebut, "Un abonnement a besoin de sa première date")
+  .refine((d) => !d.aboFin || !d.aboDebut || d.aboFin >= d.aboDebut, "La fin vient après le début");
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const admin = await membreConnecte();

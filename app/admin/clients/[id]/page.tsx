@@ -2,17 +2,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { exigerAdmin } from "@/lib/session.ts";
 import { adminCRM } from "@/lib/depot.ts";
-import { jour, prochainNumero } from "@/lib/crm.ts";
-import { Infos, Factures, Etapes, SupprimerClient } from "./Blocs.tsx";
+import { aujourdhui, jour, prochainNumero, facturesPrevues, sante } from "@/lib/crm.ts";
+import { Infos, Factures, Abonnement, Etapes, SupprimerClient } from "./Blocs.tsx";
+import { ListeAvis, AvisPrevu, ListeSoutien } from "../../Suivi.tsx";
+import PastilleSante from "../../PastilleSante.tsx";
 
 // La fiche d'un client (12 déc. 2026) : les factures envoyées, les prochaines étapes, les coordonnées et les notes.
 export default async function FicheClient({ params }: { params: Promise<{ id: string }> }) {
   await exigerAdmin();
   const { id } = await params;
-  const { clients, factures, etapes } = await adminCRM();
+  const crm = await adminCRM();
+  const { clients, factures, etapes, avis, soutien } = crm;
   const c = clients.find((x) => x.id === id);
   if (!c) notFound();
   const sesFactures = factures.filter((f) => f.clientId === id);
+  const lui = [{ id: c.id, entreprise: c.entreprise }];
 
   return (
     <>
@@ -23,15 +27,28 @@ export default async function FicheClient({ params }: { params: Promise<{ id: st
         {c.siteWeb && <> · <a className="lien" href={c.siteWeb} target="_blank" rel="noopener">{c.siteWeb.replace(/^https?:\/\//i, "").replace(/^www\./i, "")} ↗</a></>}
         {c.refId && <> · <Link className="lien" href={`/admin/references/${c.refId}`}>voir le prospect</Link></>}
       </p>
+      <p className="sante-fiche"><PastilleSante sante={sante(c, crm)} raisons /></p>
       <div className="bloc" style={{ marginBottom: 20 }}>
         <h2>Factures</h2>
         <p className="note" style={{ marginTop: -6 }}>Le PDF reste dans votre Google Drive : collez son lien pour l'ouvrir d'ici.</p>
-        <Factures clientId={id} factures={sesFactures} prochainNumero={prochainNumero(factures)} />
+        <Abonnement client={c} />
+        <Factures clientId={id} factures={sesFactures} prevues={facturesPrevues(c, factures, aujourdhui())} prochainNumero={prochainNumero(factures)} />
       </div>
       <div className="deux">
-        <div className="bloc">
-          <h2>Prochaines étapes</h2>
-          <Etapes clientId={id} etapes={etapes.filter((e) => e.clientId === id)} />
+        <div className="pile">
+          <div className="bloc">
+            <h2>Prochaines étapes</h2>
+            <Etapes clientId={id} etapes={etapes.filter((e) => e.clientId === id)} />
+          </div>
+          <div className="bloc">
+            <h2>Soutien</h2>
+            <ListeSoutien demandes={soutien.filter((d) => d.clientId === id)} clients={lui} seul />
+          </div>
+          <div className="bloc">
+            <h2>Avis</h2>
+            <ListeAvis avis={avis.filter((a) => a.clientId === id)} clients={lui} seul />
+            <AvisPrevu clientId={id} valeur={c.avisPrevu} />
+          </div>
         </div>
         <div className="pile">
           <div className="bloc">

@@ -47,7 +47,8 @@ réservé, puis crée l'événement dans l'agenda (Google envoie l'invitation). 
 - **Base existante** : exécuter `supabase/migration-2026-11-18-rendez-vous.sql`, `supabase/migration-2026-11-18-rdv-site.sql`,
   `supabase/migration-2026-11-18-reglages.sql`, `supabase/migration-2026-11-19-prospects.sql`, puis
   `supabase/migration-2026-12-12-clients.sql`, `supabase/migration-2026-12-13-site-web.sql` (le site web d'un
-  prospect et d'un client), puis `supabase/migration-2026-12-27-visites.sql` (la base compte les visites), une fois chacun.
+  prospect et d'un client), puis `supabase/migration-2026-12-27-visites.sql` (la base compte les visites) et
+  `supabase/migration-2026-12-27-avis-soutien.sql` (abonnement mensuel, avis, soutien), une fois chacun.
 
 ### Le formulaire du site web
 
@@ -104,7 +105,7 @@ Affichées avec le fonctionnement en 3 étapes dans « Comment ça fonctionne »
 | `lib/courriel.ts` | Boîte locale sur l'ordinateur, SendGrid en ligne (sans suivi des clics) |
 | `app/compte/` | Espace du membre : lien, statistiques, références, règles, services, profil |
 | `app/r/[slug]/` | Page d'arrivée d'un lien, avec la demande de rendez-vous |
-| `app/admin/` | Console : Aujourd'hui, Mes prospects (pipeline à fiches qu'on glisse ; « + Nouveau prospect » crée une fiche à la main, `source = 'manuel'`, 12 déc. 2026), Ambassadeurs, Réglages (agenda). **CRM des clients** (12 déc. 2026) : Mes clients (fiche, factures suivies, prochaines étapes), Factures, Suivis ; tables `clients`, `factures`, `etapes_client` (`migration-2026-12-12-clients.sql`). Le PDF d'une facture reste dans le Google Drive, la console garde le suivi et le lien. Avis et Soutien viennent plus tard |
+| `app/admin/` | Console : Aujourd'hui, Mes prospects (pipeline à fiches qu'on glisse ; « + Nouveau prospect » crée une fiche à la main, `source = 'manuel'`, 12 déc. 2026), Ambassadeurs, Réglages (agenda). **CRM des clients** (12 déc. 2026) : Mes clients (fiche, factures suivies, prochaines étapes), Factures, Suivis ; tables `clients`, `factures`, `etapes_client` (`migration-2026-12-12-clients.sql`). Le PDF d'une facture reste dans le Google Drive, la console garde le suivi et le lien. **27 déc. 2026** : factures mensuelles prévues d'avance (calculées, jamais enregistrées, dans `lib/crm.ts`), Avis des clients, Soutien (tables `avis` et `soutien`), santé de chaque client en couleur, recherche en haut du menu (`lib/recherche.ts`) |
 
 Connexion par **courriel et mot de passe**, pour les membres comme pour la console (décision d'Alexis du 17 nov. 2026).
 Mots de passe hachés avec scrypt (`lib/motdepasse.ts`), 10 caractères minimum, blocage de 15 min après 5 essais ratés

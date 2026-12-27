@@ -41,7 +41,7 @@ nav.cote a.bientot small{margin-left:auto;font-size:10px;letter-spacing:.12em;te
 nav.cote .nb{margin-left:auto;font-size:11px;background:var(--terra);color:var(--deep);border-radius:10px;padding:1px 7px;font-weight:500}
 .statut-compte{margin-top:auto;padding:16px 14px;font-size:13px;color:var(--sec);border-top:1px solid var(--bord)}
 .statut-compte b{display:block;color:var(--ink);font-weight:500}
-main{padding:34px 42px 70px;max-width:1140px;width:100%;animation:entre .45s var(--ease)}
+main{min-width:0;padding:34px 42px 70px;max-width:1140px;width:100%;animation:entre .45s var(--ease)}
 @keyframes entre{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 /* Éléments */
@@ -496,8 +496,8 @@ button.refuge-nom:focus-visible{outline:2px solid var(--k-olive);outline-offset:
 /* Console, Mes prospects : le titre et le bouton « + Nouveau prospect » sur la même ligne */
 .titre-actions{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
 .nouveau-prospect{max-width:560px}
-.nouveau-prospect .np-deux{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media (max-width:540px){.nouveau-prospect .np-deux{grid-template-columns:1fr}}
+.np-deux{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+@media (max-width:540px){.np-deux{grid-template-columns:1fr}}
 
 /* Console, CRM des clients (12 déc. 2026) */
 .totaux-factures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
@@ -526,3 +526,35 @@ button.refuge-nom:focus-visible{outline:2px solid var(--k-olive);outline-offset:
 .site-web a{color:var(--terra-dk)}
 .site-web-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .site-web-form input{flex:1 1 180px;min-width:0;padding:7px 10px;border:1px solid var(--bord);background:var(--carte);font:inherit;font-weight:400;color:var(--ink)}
+
+/* Console, 27 déc. 2026 : recherche, santé des clients, avis et soutien */
+.recherche{position:relative;margin-bottom:8px}
+.recherche input{width:100%;padding:9px 12px;border:1px solid var(--bord);border-radius:var(--r-petit);background:var(--carte);font:inherit;font-size:14px;color:var(--ink)}
+.recherche-liste{position:absolute;z-index:20;top:calc(100% + 6px);left:0;width:min(360px,calc(100vw - 32px));max-height:60vh;overflow:auto;background:var(--carte);border:1px solid var(--bord);border-radius:var(--r);box-shadow:0 24px 50px -24px rgba(26,22,18,.5);padding:6px}
+.recherche-liste p{margin:0;padding:10px 12px;font-size:14px;color:var(--sec)}
+nav.cote .recherche-liste a{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:9px 12px}
+.recherche-liste a small{font-size:11px;color:var(--terra-dk)}
+.recherche-liste a b{font-weight:500;overflow-wrap:anywhere}
+.recherche-liste a span{font-size:12.5px;color:var(--sec);overflow-wrap:anywhere}
+.sante{display:inline-block}
+.sante-mot{display:inline-flex;align-items:center;gap:8px;font-weight:500;font-size:14px;white-space:nowrap}
+.sante-mot i{width:11px;height:11px;border-radius:50%;background:var(--olive)}
+.sante-surveiller .sante-mot i{background:var(--terra)}
+.sante-agir .sante-mot{color:var(--bordeaux)}
+.sante-agir .sante-mot i{background:var(--bordeaux)}
+.sante small::first-letter{text-transform:uppercase}
+.sante small{display:block;font-size:12.5px;color:var(--sec);max-width:44ch}
+.sante-fiche{margin:-10px 0 20px}
+.sante-fiche .sante small{max-width:none}
+.abonnement{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:0 0 16px;font-size:14px}
+.abonnement b{font-weight:500}
+.np-trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px}
+.suivi-carte{padding:14px 0;border-bottom:1px solid var(--bord)}
+.suivi-carte p{margin:6px 0 0;font-size:14px;overflow-wrap:anywhere}
+.suivi-tete{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
+.suivi-tete b{font-weight:500}
+.suivi-tete small{color:var(--sec);font-size:13px}
+.suivi-actions{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px}
+.etoiles{color:var(--terra-dk);letter-spacing:.08em}
+.etoiles i{font-style:normal;color:var(--bord)}
+@media (max-width:600px){.np-trois{grid-template-columns:1fr}}

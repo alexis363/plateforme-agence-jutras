@@ -28,7 +28,7 @@ export function Icone({ nom }: { nom: string }) {
 }
 
 // Menu de côté, partagé par l'espace membre et la console. Sur téléphone, le bouton « Menu » l'ouvre.
-export default function Navigation({ entrees, pied }: { entrees: Entree[]; pied?: React.ReactNode }) {
+export default function Navigation({ entrees, tete, pied }: { entrees: Entree[]; tete?: React.ReactNode; pied?: React.ReactNode }) {
   const chemin = usePathname();
   const [ouvert, setOuvert] = useState(false);
   useEffect(() => setOuvert(false), [chemin]);
@@ -57,6 +57,7 @@ export default function Navigation({ entrees, pied }: { entrees: Entree[]; pied?
   }
   return (
     <nav className={`cote${ouvert ? " ouvert" : ""}`} aria-label="Menu">
+      {tete}
       {blocs.map((b, i) =>
         b.kairos ? (
           <div key={b.groupe ?? i} className="cellule-kairos" role="group" aria-label={b.groupe}>

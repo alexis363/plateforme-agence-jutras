@@ -4,8 +4,8 @@ import Navigation, { Icone, type Entree } from "./Navigation.tsx";
 import type { Membre } from "@/lib/types.ts";
 
 // L'en-tête et le menu de côté, communs à l'espace membre et à la console.
-export default function Cadre({ membre, etiquette, entrees, pied, children }: {
-  membre: Membre; etiquette: string; entrees: Entree[]; pied?: React.ReactNode; children: React.ReactNode;
+export default function Cadre({ membre, etiquette, entrees, tete, pied, children }: {
+  membre: Membre; etiquette: string; entrees: Entree[]; tete?: React.ReactNode; pied?: React.ReactNode; children: React.ReactNode;
 }) {
   const initiales = `${membre.prenom[0] ?? ""}${membre.nom[0] ?? ""}`.toUpperCase();
   const console_ = etiquette === "Console";
@@ -41,7 +41,7 @@ export default function Cadre({ membre, etiquette, entrees, pied, children }: {
         </div>
       </header>
       <div className="cadre">
-        <Navigation entrees={entrees} pied={<>{pied}{basMobile}</>} />
+        <Navigation entrees={entrees} tete={tete} pied={<>{pied}{basMobile}</>} />
         <main>{children}</main>
       </div>
     </>
