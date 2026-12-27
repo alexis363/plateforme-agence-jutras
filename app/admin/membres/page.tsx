@@ -1,11 +1,11 @@
 import { exigerAdmin } from "@/lib/session.ts";
-import { adminTout } from "@/lib/depot.ts";
+import { adminTout, adminVisitesParMembre } from "@/lib/depot.ts";
 import { dateCourte } from "@/lib/regles.ts";
 import SupprimerMembre from "./SupprimerMembre.tsx";
 
 export default async function Membres() {
   await exigerAdmin();
-  const { membres, references, visites } = await adminTout();
+  const [{ membres, references }, visites] = await Promise.all([adminTout(), adminVisitesParMembre()]);
   const liste = membres.filter((m) => m.role === "membre").sort((a, b) => b.creeLe.localeCompare(a.creeLe));
 
   return (
@@ -23,7 +23,7 @@ export default async function Membres() {
                   <td><b style={{ fontWeight: 500 }}>{m.prenom} {m.nom}</b><br /><small style={{ color: "var(--sec)" }}>{m.courriel} · {m.cellulaire}</small></td>
                   <td>{m.confirme ? `/r/${m.slug}` : <span className="pastille p-neutre">Courriel à confirmer</span>}</td>
                   <td>{dateCourte(m.creeLe)}</td>
-                  <td>{visites.filter((v) => v.membreId === m.id).length}</td>
+                  <td>{visites[m.id] ?? 0}</td>
                   <td>{refs.length}</td>
                   <td>{refs.filter((r) => !r.fermee && r.etape >= 5).length}</td>
                   <td><SupprimerMembre id={m.id} nom={`${m.prenom} ${m.nom}`} courriel={m.courriel} nbReferences={refs.length} /></td>

@@ -46,8 +46,8 @@ réservé, puis crée l'événement dans l'agenda (Google envoie l'invitation). 
   (une fois) ; copier les trois `GOOGLE_*` dans Vercel. Sans eux, l'agenda est simulé : rien n'est bloqué ni créé.
 - **Base existante** : exécuter `supabase/migration-2026-11-18-rendez-vous.sql`, `supabase/migration-2026-11-18-rdv-site.sql`,
   `supabase/migration-2026-11-18-reglages.sql`, `supabase/migration-2026-11-19-prospects.sql`, puis
-  `supabase/migration-2026-12-12-clients.sql`, puis `supabase/migration-2026-12-13-site-web.sql` (le site web d'un
-  prospect et d'un client), une fois chacun.
+  `supabase/migration-2026-12-12-clients.sql`, `supabase/migration-2026-12-13-site-web.sql` (le site web d'un
+  prospect et d'un client), puis `supabase/migration-2026-12-27-visites.sql` (la base compte les visites), une fois chacun.
 
 ### Le formulaire du site web
 
@@ -119,8 +119,8 @@ envoie un lien valide 30 min, à usage unique.
    Il faudra copier `SUPABASE_URL` et `SUPABASE_SECRET_KEY` dans Vercel.
 2. **SendGrid** (choix du 17 nov. 2026, domaine déjà authentifié) : mettre `SENDGRID_API_KEY` (permission « Mail Send ») et `COURRIEL_EXPEDITEUR` dans Vercel.
 3. **Variables** : `SESSION_SECRET` (32 caractères ou plus), `ADMIN_COURRIELS`, `APP_URL`, `SITE_URL`.
-4. **Les adresses** : ~~`compte.agencejutras.com`~~ branchée le 22 nov. 2026, `APP_URL` à jour dans Vercel le même jour. Reste une redirection `agencejutras.com/r/*` vers l'application.
-5. **La Loi 25** : la politique de confidentialité du site doit parler du programme (noms, cellulaires, courriels Interac, témoin `aj_ref` de 90 jours).
+4. **Les adresses** : ~~`compte.agencejutras.com`~~ branchée le 22 nov. 2026, `APP_URL` à jour dans Vercel le même jour. `agencejutras.com/r/*` y est redirigé par le `vercel.json` du site (27 déc. 2026).
+5. ~~La Loi 25~~ : la politique de confidentialité du site couvre le programme depuis le 22 nov. 2026.
 6. Changer de mot de passe ne ferme pas encore les autres sessions ouvertes.
 
 ## Règles du projet

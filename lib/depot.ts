@@ -12,6 +12,7 @@ import { randomUUID, createHash, randomBytes } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Base, Membre, Reference, RdvSite, ReglagesAgenda, Jeton, CourrielLocal, Evenement, Client, Facture, EtapeClient } from "./types.ts";
 import { VALIDITE_MOIS } from "./regles.ts";
+import { toutesLesPages } from "./pages.ts";
 
 const DOSSIER = path.join(process.cwd(), ".donnees");
 const FICHIER = path.join(DOSSIER, "base.json");
@@ -359,7 +360,8 @@ export async function supprimerMembre(membreId: string): Promise<boolean> {
 
 export async function referencesDuMembre(membreId: string): Promise<Reference[]> {
   if (moteur() === "supabase") {
-    return liste(await sb()!.from("refs").select("*").eq("membre_id", membreId).order("cree_le", { ascending: false })).map(refDe);
+    return (await toutesLesPages((de, a) => sb()!.from("refs").select("*", { count: "exact" }).eq("membre_id", membreId)
+      .order("cree_le", { ascending: false }).order("id").range(de, a))).map(refDe);
   }
   return (await lire()).references
     .filter((r) => r.membreId === membreId)
@@ -368,7 +370,8 @@ export async function referencesDuMembre(membreId: string): Promise<Reference[]>
 
 export async function visitesDuMembre(membreId: string): Promise<string[]> {
   if (moteur() === "supabase") {
-    return liste(await sb()!.from("visites").select("le").eq("membre_id", membreId)).map((v) => v.le as string);
+    return (await toutesLesPages((de, a) => sb()!.from("visites").select("le", { count: "exact" }).eq("membre_id", membreId)
+      .order("id").range(de, a))).map((v) => v.le as string);
   }
   return (await lire()).visites.filter((v) => v.membreId === membreId).map((v) => v.le);
 }
@@ -512,24 +515,31 @@ export async function adminCreerProspect(d: NouveauProspect): Promise<Reference>
   });
 }
 
-export async function adminTout(): Promise<Pick<Base, "membres" | "references" | "visites">> {
+export async function adminTout(): Promise<Pick<Base, "membres" | "references">> {
   if (moteur() === "supabase") {
-    const [m, r, v] = await Promise.all([
-      sb()!.from("membres").select("*"),
-      sb()!.from("refs").select("*"),
-      sb()!.from("visites").select("membre_id, le"),
+    const [m, r] = await Promise.all([
+      toutesLesPages((de, a) => sb()!.from("membres").select("*", { count: "exact" }).order("id").range(de, a)),
+      toutesLesPages((de, a) => sb()!.from("refs").select("*", { count: "exact" }).order("id").range(de, a)),
     ]);
-    return {
-      membres: liste(m).map(membreDe),
-      references: liste(r).map(refDe),
-      visites: liste(v).map((x) => ({ membreId: x.membre_id as string, le: x.le as string })),
-    };
+    return { membres: m.map(membreDe), references: r.map(refDe) };
   }
   // Le fichier local d'avant le 19 nov. 2026 gardait les rendez-vous du site à part : ils deviennent des prospects.
-  const { membres, references, rdvSite = [], visites } = await lire();
+  const { membres, references, rdvSite = [] } = await lire();
   const duSite: Reference[] = rdvSite.map((s) => ({ ...s, membreId: null, source: "site", siteWeb: "", etape: 1, fermee: null, notes: "",
     historique: [{ le: s.creeLe, quoi: "Demande de rendez-vous sur le site web" }] }));
-  return { membres, references: [...references.map((r) => ({ ...r, source: r.source ?? "lien", siteWeb: r.siteWeb ?? "" })), ...duSite], visites };
+  return { membres, references: [...references.map((r) => ({ ...r, source: r.source ?? "lien", siteWeb: r.siteWeb ?? "" })), ...duSite] };
+}
+
+// Le nombre de visites de chaque ambassadeur. C'est la base qui compte (vue visites_par_membre, 27 déc. 2026) :
+// la console ne télécharge plus chaque visite.
+export async function adminVisitesParMembre(): Promise<Record<string, number>> {
+  if (moteur() === "supabase") {
+    const v = await toutesLesPages((de, a) => sb()!.from("visites_par_membre").select("*", { count: "exact" }).order("membre_id").range(de, a));
+    return Object.fromEntries(v.map((x) => [x.membre_id as string, x.nombre as number]));
+  }
+  const nombres: Record<string, number> = {};
+  for (const v of (await lire()).visites) nombres[v.membreId] = (nombres[v.membreId] ?? 0) + 1;
+  return nombres;
 }
 
 export async function adminMajReference(id: string, d: { etape?: number; fermee?: string | null; notes?: string; siteWeb?: string; quoi?: string }): Promise<Reference | null> {
@@ -599,16 +609,17 @@ export type CRM = { clients: Client[]; factures: Facture[]; etapes: EtapeClient[
 // et la console l'indique au lieu de planter.
 export async function adminCRM(): Promise<CRM & { tablesManquantes?: boolean }> {
   if (moteur() === "supabase") {
-    const [c, f, e] = await Promise.all([
-      sb()!.from("clients").select("*").order("entreprise"),
-      sb()!.from("factures").select("*").order("envoyee_le", { ascending: false }),
-      sb()!.from("etapes_client").select("*").order("quand"),
-    ]);
-    if (c.error || f.error || e.error) {
-      console.error(`CRM : ${(c.error ?? f.error ?? e.error)!.message}`);
+    try {
+      const [c, f, e] = await Promise.all([
+        toutesLesPages((de, a) => sb()!.from("clients").select("*", { count: "exact" }).order("entreprise").order("id").range(de, a)),
+        toutesLesPages((de, a) => sb()!.from("factures").select("*", { count: "exact" }).order("envoyee_le", { ascending: false }).order("id").range(de, a)),
+        toutesLesPages((de, a) => sb()!.from("etapes_client").select("*", { count: "exact" }).order("quand").order("id").range(de, a)),
+      ]);
+      return { clients: c.map(clientDe), factures: f.map(factureDe), etapes: e.map(etapeDe) };
+    } catch (err) {
+      console.error(`CRM : ${(err as Error).message}`);
       return { clients: [], factures: [], etapes: [], tablesManquantes: true };
     }
-    return { clients: liste(c).map(clientDe), factures: liste(f).map(factureDe), etapes: liste(e).map(etapeDe) };
   }
   const b = await lire();
   return { clients: b.clients ?? [], factures: b.factures ?? [], etapes: b.etapesClients ?? [] };
