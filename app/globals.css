@@ -559,3 +559,7 @@ nav.cote .recherche-liste a{display:grid;grid-template-columns:minmax(0,1fr);gap
 .etoiles i{font-style:normal;color:var(--bord)}
 @media (max-width:600px){.np-trois{grid-template-columns:1fr}}
 .btn-publier{padding:7px 14px;font-size:12px}
+.kairos-activite{margin:0 0 14px;font-size:15px}
+.kairos-activite b{font-weight:500}
+.table-defile table.table-simple{min-width:0}
+@media (max-width:600px){.table-simple th,.table-simple td{padding-left:10px;padding-right:10px}.table-simple th{letter-spacing:.06em}}

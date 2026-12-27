@@ -192,3 +192,22 @@ grant all on avis, soutien to service_role;
 alter table avis add column if not exists publie boolean not null default false;
 alter table avis drop constraint if exists avis_publie_autorise;
 alter table avis add constraint avis_publie_autorise check (not publie or publiable);
+
+-- L'utilisation de Kairos par client : des nombres et des dates seulement (27 déc. 2026).
+alter table clients add column if not exists kairos_id uuid;
+alter table clients add column if not exists kairos_silence smallint not null default 7;
+alter table clients add column if not exists kairos_etat jsonb;
+alter table clients add column if not exists kairos_lu_le timestamptz;
+create unique index if not exists clients_kairos on clients (kairos_id) where kairos_id is not null;
+
+create table if not exists kairos_semaines (
+  client_id uuid not null references clients(id) on delete cascade,
+  debut date not null, -- le lundi
+  demandes integer not null default 0,
+  devis_crees integer not null default 0,
+  devis_envoyes integer not null default 0,
+  primary key (client_id, debut)
+);
+alter table kairos_semaines enable row level security;
+revoke all on kairos_semaines from anon, authenticated;
+grant all on kairos_semaines to service_role;

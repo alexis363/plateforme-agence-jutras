@@ -80,7 +80,7 @@ const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 export const SANS_CONTACT = 30; // jours sans nouvelles avant de passer « À surveiller »
 
 // Rouge : facture en retard, demande ouverte depuis 7 jours, avis à régler. Jaune : étape en retard, demande ouverte,
-// facture prévue pas envoyée, aucun contact depuis 30 jours. L'usage de Kairos n'est pas encore lu.
+// facture prévue pas envoyée, aucun contact depuis 30 jours, Kairos pas utilisé (kairosSilence, réglable par client).
 export function sante(c: Client, crm: { factures: Facture[]; etapes: EtapeClient[]; avis: Avis[]; soutien: DemandeSoutien[] }, ajd = aujourdhui()): Sante {
   const a = <T extends { clientId: string }>(l: T[]) => l.filter((x) => x.clientId === c.id);
   const [factures, etapes, avis, soutien] = [a(crm.factures), a(crm.etapes), a(crm.avis), a(crm.soutien)];
@@ -103,5 +103,22 @@ export function sante(c: Client, crm: { factures: Facture[]; etapes: EtapeClient
   const silence = jours(dernier, ajd);
   if (silence > SANS_CONTACT) surveiller.push(`aucun contact depuis ${silence} jours`);
 
+  surveiller.push(...alertesKairos(c, ajd));
+
   return { niveau: agir.length ? "agir" : surveiller.length ? "surveiller" : "bien", raisons: [...agir, ...surveiller] };
+}
+
+// Ce que l'utilisation de Kairos signale. Une lecture de plus de 24 h ne compte pas : une panne n'est pas un client silencieux.
+export function alertesKairos(c: Client, ajd = aujourdhui(), maintenant = Date.now()): string[] {
+  const u = c.kairosEtat;
+  if (!c.kairosId || !u || !c.kairosLuLe || maintenant - Date.parse(c.kairosLuLe) > 86400e3) return [];
+  if (u.statut === "suspendue") return ["accès à Kairos suspendu"];
+  const alertes: string[] = [];
+  const silence = u.derniereActivite ? jours(JOUR.format(new Date(u.derniereActivite)), ajd) : null;
+  if (silence === null) alertes.push("Kairos jamais utilisé");
+  else if (silence >= c.kairosSilence) alertes.push(`Kairos pas utilisé depuis ${pluriel(silence, "jour")}`);
+  const deux = u.semaines.slice(-2);
+  const total = (k: "demandes" | "devisCrees" | "devisEnvoyes") => deux.reduce((s, x) => s + x[k], 0);
+  if (total("demandes") >= 3 && !total("devisCrees") && !total("devisEnvoyes")) alertes.push(`${total("demandes")} demandes reçues sans aucun devis`);
+  return alertes;
 }

@@ -122,7 +122,8 @@ const crmMembre = await fetch(`${APP}/api/admin/clients`, { method: "POST", head
 verifier(crmMembre.status === 403, "un membre ne peut pas créer de fiche client");
 for (const [url, methode] of [["/api/admin/clients/x", "PATCH"], ["/api/admin/clients/x/factures", "POST"], ["/api/admin/factures/x", "PATCH"], ["/api/admin/etapes/x", "DELETE"],
   ["/api/admin/clients/x/avis", "POST"], ["/api/admin/avis/x", "PATCH"], ["/api/admin/avis/x", "DELETE"],
-  ["/api/admin/clients/x/soutien", "POST"], ["/api/admin/soutien/x", "PATCH"], ["/api/admin/soutien/x", "DELETE"], ["/api/admin/recherche", "POST"]]) {
+  ["/api/admin/clients/x/soutien", "POST"], ["/api/admin/soutien/x", "PATCH"], ["/api/admin/soutien/x", "DELETE"], ["/api/admin/recherche", "POST"],
+  ["/api/admin/clients/x/kairos", "PUT"], ["/api/admin/clients/x/kairos", "POST"]]) {
   const r = await fetch(`${APP}${url}`, { method: methode, headers: { "Content-Type": "application/json", Cookie: sa.temoin }, body: "{}" });
   verifier(r.status === 403, `un membre est refusé : ${methode} ${url}`);
 }
@@ -131,6 +132,8 @@ const reg = await fetch(`${APP}/api/admin/reglages`, { method: "PUT", headers: {
 verifier(reg.status === 403, "un membre ne peut pas changer les réglages de l'agenda");
 const regAnonyme = await fetch(`${APP}/api/admin/reglages`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: corpsReg });
 verifier(regAnonyme.status === 403, "sans session, les réglages ne changent pas");
+
+verifier((await fetch(`${APP}/api/admin/kairos`, { headers: { Cookie: sa.temoin } })).status === 403, "un membre ne voit pas les entreprises de Kairos");
 
 // Les avis publiés sont publics : seulement ce que le site affiche, jamais un identifiant ni une coordonnée.
 const avisPublics = await fetch(`${APP}/api/avis`);

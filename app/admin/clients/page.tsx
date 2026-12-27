@@ -2,6 +2,7 @@ import Link from "next/link";
 import { exigerAdmin } from "@/lib/session.ts";
 import { adminCRM } from "@/lib/depot.ts";
 import { aujourdhui, jour, argent, statutFacture, sante } from "@/lib/crm.ts";
+import { actualiserKairos } from "@/lib/kairos.ts";
 import PastilleSante from "../PastilleSante.tsx";
 import NouveauClient from "./NouveauClient.tsx";
 
@@ -13,7 +14,8 @@ export default async function MesClients() {
   const ajd = aujourdhui();
   // Les clients qui demandent de l'attention en premier, puis par ordre alphabétique.
   const rang = { agir: 0, surveiller: 1, bien: 2 };
-  const clients = crm.clients.map((c) => ({ ...c, sante: sante(c, crm, ajd) }))
+  const aJour = await Promise.all(crm.clients.map((c) => actualiserKairos(c)));
+  const clients = aJour.map((c) => ({ ...c, sante: sante(c, crm, ajd) }))
     .sort((a, b) => rang[a.sante.niveau] - rang[b.sante.niveau] || a.entreprise.localeCompare(b.entreprise, "fr"));
 
   return (
@@ -22,7 +24,7 @@ export default async function MesClients() {
         <h1 className="titre">Mes <em>clients</em></h1>
         <NouveauClient />
       </div>
-      <p className="sous">La fiche de chaque client. La couleur vient des factures, du soutien, des avis, des étapes et du dernier contact.</p>
+      <p className="sous">La fiche de chaque client. La couleur vient des factures, du soutien, des avis, des étapes, du dernier contact et de l'utilisation de Kairos.</p>
       {tablesManquantes && <p className="erreur" style={{ marginBottom: 16 }}>La base n'a pas répondu, ou une migration du CRM manque dans Supabase. Rien n'est perdu : rechargez la page.</p>}
       {clients.length === 0 ? <p className="vide">Aucun client pour l'instant. Créez la première fiche avec « + Nouveau client », ou depuis un prospect arrivé à l'étape « Client ».</p> : (
         <div className="table-defile"><table>

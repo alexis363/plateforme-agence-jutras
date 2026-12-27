@@ -92,6 +92,11 @@ export type Client = {
   aboDebut: string | null;
   aboFin: string | null;
   avisPrevu: string | null; // quand lui demander son prochain avis
+  // Son entreprise dans Kairos (27 déc. 2026) : des nombres et des dates seulement, jamais ses données.
+  kairosId: string | null;
+  kairosSilence: number; // jours sans activité avant « À surveiller »
+  kairosEtat: UsageKairos | null; // la dernière lecture
+  kairosLuLe: string | null;
   notes: string; // privées : la console seulement
   creeLe: string;
 };
@@ -118,6 +123,21 @@ export type EtapeClient = {
   faite: boolean;
   faiteLe: string | null;
   creeLe: string;
+};
+
+export type PeriodeKairos = { demandes: number; devisCrees: number; devisEnvoyes: number };
+export type SemaineKairos = PeriodeKairos & { debut: string }; // le lundi
+export type UsageKairos = {
+  statut: "active" | "suspendue";
+  derniereActivite: string | null;
+  derniereDemande: string | null;
+  jours7: PeriodeKairos;
+  jours30: PeriodeKairos;
+  canaux30: Record<string, number>;
+  devisEnAttente: number;
+  demandesOuvertes: number;
+  semaines: SemaineKairos[];
+  branchements: { meta: boolean; twilio: boolean; courriel: boolean; quickbooks: boolean };
 };
 
 // Un avis reçu d'un client. Il reste privé tant que le client n'a pas autorisé par écrit qu'on le publie.
@@ -157,4 +177,5 @@ export type Base = {
   etapesClients?: EtapeClient[];
   avis?: Avis[];
   soutien?: DemandeSoutien[];
+  kairosSemaines?: (SemaineKairos & { clientId: string })[];
 };

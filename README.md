@@ -49,7 +49,15 @@ réservé, puis crée l'événement dans l'agenda (Google envoie l'invitation). 
   `supabase/migration-2026-12-12-clients.sql`, `supabase/migration-2026-12-13-site-web.sql` (le site web d'un
   prospect et d'un client), puis `supabase/migration-2026-12-27-visites.sql` (la base compte les visites) et
   `supabase/migration-2026-12-27-avis-soutien.sql` (abonnement mensuel, avis, soutien) et
-  `supabase/migration-2026-12-27-avis-publies.sql` (publier un avis), une fois chacun.
+  `supabase/migration-2026-12-27-avis-publies.sql` (publier un avis), puis
+  `supabase/migration-2026-12-27-kairos.sql` (utilisation de Kairos), une fois chacun.
+
+### L'état de Kairos chez un client
+
+La fiche d'un client montre s'il se sert de Kairos (27 déc. 2026). `lib/kairos.ts` lit `/api/agence/usage` de Kairos avec `KAIROS_URL` et
+`KAIROS_CLE_CONSOLE` : des **nombres et des dates seulement**, jamais les données du client. Une lecture sert 15 minutes ; Kairos en
+panne ne bloque pas la console. Les semaines sont gardées dans `kairos_semaines`, car Kairos efface les vieux dossiers après 90 jours.
+Sans activité depuis 7 jours (réglable par client), ou des demandes sans aucun devis : la santé passe à « À surveiller ».
 
 ### Les avis sur le site web
 

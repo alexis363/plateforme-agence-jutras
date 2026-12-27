@@ -11,7 +11,7 @@ import path from "node:path";
 import { randomUUID, createHash, randomBytes } from "node:crypto";
 import { cache } from "react";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Base, Membre, Reference, RdvSite, ReglagesAgenda, Jeton, CourrielLocal, Evenement, Client, Facture, EtapeClient, Avis, DemandeSoutien } from "./types.ts";
+import type { Base, Membre, Reference, RdvSite, ReglagesAgenda, Jeton, CourrielLocal, Evenement, Client, Facture, EtapeClient, Avis, DemandeSoutien, UsageKairos, SemaineKairos } from "./types.ts";
 import { VALIDITE_MOIS } from "./regles.ts";
 import { toutesLesPages } from "./pages.ts";
 
@@ -593,6 +593,8 @@ const clientDe = (r: Ligne): Client => ({
   courriel: r.courriel as string, cellulaire: r.cellulaire as string, produit: r.produit as string, debut: (r.debut as string) ?? null,
   aboMontant: r.abo_montant == null ? null : Number(r.abo_montant), aboDebut: (r.abo_debut as string) ?? null,
   aboFin: (r.abo_fin as string) ?? null, avisPrevu: (r.avis_prevu as string) ?? null,
+  kairosId: (r.kairos_id as string) ?? null, kairosSilence: (r.kairos_silence as number) ?? 7,
+  kairosEtat: (r.kairos_etat as UsageKairos) ?? null, kairosLuLe: (r.kairos_lu_le as string) ?? null,
   siteWeb: (r.site_web as string) ?? "",
   notes: r.notes as string, creeLe: r.cree_le as string,
 });
@@ -641,7 +643,7 @@ export const adminCRM = cache(async (): Promise<CRM & { tablesManquantes?: boole
   return { clients: b.clients ?? [], factures: b.factures ?? [], etapes: b.etapesClients ?? [], avis: b.avis ?? [], soutien: b.soutien ?? [] };
 });
 
-export type NouveauClient = Omit<Client, "id" | "creeLe" | "aboMontant" | "aboDebut" | "aboFin" | "avisPrevu">;
+export type NouveauClient = Omit<Client, "id" | "creeLe" | "aboMontant" | "aboDebut" | "aboFin" | "avisPrevu" | "kairosId" | "kairosSilence" | "kairosEtat" | "kairosLuLe">;
 
 // Créer un client. Depuis un prospect (refId) : s'il a déjà sa fiche, on la renvoie au lieu d'en créer une deuxième.
 export async function adminCreerClient(d: NouveauClient): Promise<Client> {
@@ -659,17 +661,17 @@ export async function adminCreerClient(d: NouveauClient): Promise<Client> {
     b.clients ??= [];
     const deja = d.refId ? b.clients.find((c) => c.refId === d.refId) : undefined;
     if (deja) return deja;
-    const c: Client = { id: randomUUID(), ...d, aboMontant: null, aboDebut: null, aboFin: null, avisPrevu: null, creeLe: maintenant() };
+    const c: Client = { id: randomUUID(), ...d, aboMontant: null, aboDebut: null, aboFin: null, avisPrevu: null, kairosId: null, kairosSilence: 7, kairosEtat: null, kairosLuLe: null, creeLe: maintenant() };
     b.clients.push(c);
     return c;
   });
 }
 
 const COLONNES_CLIENT: Record<string, string> = {
-  siteWeb: "site_web", aboMontant: "abo_montant", aboDebut: "abo_debut", aboFin: "abo_fin", avisPrevu: "avis_prevu",
+  siteWeb: "site_web", aboMontant: "abo_montant", aboDebut: "abo_debut", aboFin: "abo_fin", avisPrevu: "avis_prevu", kairosSilence: "kairos_silence",
 };
 
-export async function adminMajClient(id: string, d: Partial<Omit<Client, "id" | "creeLe" | "refId">>): Promise<boolean> {
+export async function adminMajClient(id: string, d: Partial<Omit<Client, "id" | "creeLe" | "refId" | "kairosId" | "kairosEtat" | "kairosLuLe">>): Promise<boolean> {
   if (moteur() === "supabase") {
     const ligne: Ligne = {};
     for (const [k, v] of Object.entries(d)) if (v !== undefined) ligne[COLONNES_CLIENT[k] ?? k] = v;
@@ -697,6 +699,7 @@ export async function adminSupprimerClient(id: string): Promise<boolean> {
     b.etapesClients = (b.etapesClients ?? []).filter((e) => e.clientId !== id);
     b.avis = (b.avis ?? []).filter((a) => a.clientId !== id);
     b.soutien = (b.soutien ?? []).filter((d) => d.clientId !== id);
+    b.kairosSemaines = (b.kairosSemaines ?? []).filter((s) => s.clientId !== id);
     return b.clients.length < avant;
   });
 }
@@ -791,6 +794,62 @@ export async function adminSupprimerEtape(id: string): Promise<boolean> {
     b.etapesClients = (b.etapesClients ?? []).filter((e) => e.id !== id);
     return b.etapesClients.length < avant;
   });
+}
+
+// ---------- L'utilisation de Kairos (après exigerAdmin() seulement, 27 déc. 2026) ----------
+
+// Relier un client à son entreprise dans Kairos, ou le délier. Les chiffres de l'ancienne entreprise partent : on ne mélange rien.
+export async function adminRelierKairos(clientId: string, kairosId: string | null): Promise<"ok" | "introuvable" | "deja-pris"> {
+  if (moteur() === "supabase") {
+    const r = await sb()!.from("clients").update({ kairos_id: kairosId, kairos_etat: null, kairos_lu_le: null }).eq("id", clientId).select("id");
+    if (r.error?.code === "23505") return "deja-pris";
+    if (!(ok(r) as unknown[]).length) return "introuvable";
+    ok(await sb()!.from("kairos_semaines").delete().eq("client_id", clientId));
+    return "ok";
+  }
+  return ecrire((b) => {
+    const c = (b.clients ?? []).find((x) => x.id === clientId);
+    if (!c) return "introuvable" as const;
+    if (kairosId && b.clients!.some((x) => x.id !== clientId && x.kairosId === kairosId)) return "deja-pris" as const;
+    Object.assign(c, { kairosId, kairosEtat: null, kairosLuLe: null });
+    b.kairosSemaines = (b.kairosSemaines ?? []).filter((s) => s.clientId !== clientId);
+    return "ok" as const;
+  });
+}
+
+const plusGrand = (a: SemaineKairos | undefined, b: SemaineKairos): SemaineKairos => ({
+  debut: b.debut, demandes: Math.max(a?.demandes ?? 0, b.demandes),
+  devisCrees: Math.max(a?.devisCrees ?? 0, b.devisCrees), devisEnvoyes: Math.max(a?.devisEnvoyes ?? 0, b.devisEnvoyes),
+});
+
+// Garder une lecture. Pour chaque semaine, le plus grand nombre reste : Kairos efface les vieux dossiers, pas la console.
+export async function adminGarderKairos(clientId: string, u: UsageKairos, luLe: string): Promise<void> {
+  const avant = new Map((await adminSemainesKairos(clientId)).map((s) => [s.debut, s]));
+  const semaines = u.semaines.map((s) => plusGrand(avant.get(s.debut), s));
+  if (moteur() === "supabase") {
+    ok(await sb()!.from("kairos_semaines").upsert(semaines.map((s) => ({
+      client_id: clientId, debut: s.debut, demandes: s.demandes, devis_crees: s.devisCrees, devis_envoyes: s.devisEnvoyes,
+    })), { onConflict: "client_id,debut" }));
+    ok(await sb()!.from("clients").update({ kairos_etat: u, kairos_lu_le: luLe }).eq("id", clientId));
+    return;
+  }
+  await ecrire((b) => {
+    const c = (b.clients ?? []).find((x) => x.id === clientId);
+    if (!c) return;
+    Object.assign(c, { kairosEtat: u, kairosLuLe: luLe });
+    const jours = new Set(semaines.map((s) => s.debut));
+    b.kairosSemaines = [...(b.kairosSemaines ?? []).filter((s) => s.clientId !== clientId || !jours.has(s.debut)), ...semaines.map((s) => ({ clientId, ...s }))];
+  });
+}
+
+// Les semaines gardées, la plus récente en premier (2 ans au plus).
+export async function adminSemainesKairos(clientId: string): Promise<SemaineKairos[]> {
+  if (moteur() === "supabase") {
+    const r = ok(await sb()!.from("kairos_semaines").select("*").eq("client_id", clientId).order("debut", { ascending: false }).limit(104)) as Ligne[];
+    return r.map((x) => ({ debut: x.debut as string, demandes: x.demandes as number, devisCrees: x.devis_crees as number, devisEnvoyes: x.devis_envoyes as number }));
+  }
+  const b = await lire();
+  return (b.kairosSemaines ?? []).filter((s) => s.clientId === clientId).map(({ clientId: _, ...s }) => s).sort((x, y) => y.debut.localeCompare(x.debut));
 }
 
 // ---------- Avis et soutien (après exigerAdmin() seulement, 27 déc. 2026) ----------
