@@ -559,7 +559,38 @@ nav.cote .recherche-liste a{display:grid;grid-template-columns:minmax(0,1fr);gap
 .etoiles i{font-style:normal;color:var(--bord)}
 @media (max-width:600px){.np-trois{grid-template-columns:1fr}}
 .btn-publier{padding:7px 14px;font-size:12px}
-.kairos-activite{margin:0 0 14px;font-size:15px}
-.kairos-activite b{font-weight:500}
 .table-defile table.table-simple{min-width:0}
 @media (max-width:600px){.table-simple th,.table-simple td{padding-left:10px;padding-right:10px}.table-simple th{letter-spacing:.06em}}
+/* Fiche client : l'état de Kairos, sur la palette claire de Kairos (Alexis, 27 déc. 2026). Playfair Display : le nom KAIROS seulement. Le bouton d'action reste terracotta. */
+.kairos-carte{position:relative;overflow:hidden;margin-bottom:20px;padding:26px 28px;border:1px solid #CCD3B4;border-radius:var(--r-grand);background:linear-gradient(135deg,#FAFBF5 0%,#F1F3EA 45%,#E8EDDD 80%,#DCE4C8 100%)}
+.kairos-carte::after{content:"";position:absolute;width:320px;height:320px;right:-120px;top:-150px;border-radius:50%;background:radial-gradient(circle,rgba(163,176,122,.38),transparent 70%);pointer-events:none}
+.kairos-carte>*{position:relative;z-index:1}
+.kc-tete{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:14px}
+.kairos-carte .kc-logo{display:inline-flex;flex-direction:column;align-items:flex-start;margin:0;line-height:1}
+.kc-logo small:first-child{font:800 10px/1 "Bricolage Grotesque",sans-serif;letter-spacing:.04em;color:var(--k-olive)}
+.kc-logo b{font-family:"Playfair Display",serif;font-style:italic;font-weight:900;font-size:42px;line-height:1;letter-spacing:-.02em;color:#2C2824;margin-top:5px}
+.kc-logo i{display:block;width:100%;height:2px;background:var(--k-olive);margin:8px 0 7px}
+.kc-logo small:last-child{font:500 9px/1 "DM Sans",sans-serif;letter-spacing:.42em;color:#2C2824}
+.kairos-carte .note{color:#5C6248}
+.kc-note{margin:0 0 18px}
+.kc-activite{display:flex;flex-wrap:wrap;gap:12px 40px;margin:0 0 18px}
+.kc-activite dt{font-size:13px;color:#5C6248}
+.kc-activite dd{margin:2px 0 0;font-family:Fraunces,serif;font-size:21px;color:var(--k-fonce)}
+.kc-chiffres{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.kc-chiffres div{display:flex;flex-direction:column;padding:16px 18px;border:1px solid #D6DCC2;border-radius:var(--r);background:rgba(255,255,255,.72)}
+.kc-chiffres span{font-size:14px;color:#2C2824}
+.kc-chiffres b{font-family:Fraunces,serif;font-weight:400;font-size:38px;line-height:1.15;color:var(--k-olive)}
+.kc-chiffres small{font-size:12px;color:#5C6248}
+.kc-chiffres em{margin-top:10px;padding-top:8px;border-top:1px solid #D6DCC2;font-style:normal;font-size:13px;color:var(--k-fonce)}
+.kc-absent{background:rgba(255,255,255,.6);color:#5C6248;box-shadow:inset 0 0 0 1px #CCD3B4}
+.kairos-carte .table-defile{border-color:#D6DCC2;background:rgba(255,255,255,.72)}
+.kairos-carte table{background:none}
+.kairos-carte th,.kairos-carte td{border-color:#DFE4CF}
+.kairos-carte th{color:#5C6248}
+.kairos-carte .lien{color:var(--k-olive);border-color:var(--k-sauge)}
+.kairos-carte summary{color:var(--k-fonce)}
+@media (max-width:600px){.kairos-carte{padding:22px 18px}.kc-logo b{font-size:36px}
+.kc-chiffres{grid-template-columns:1fr;gap:8px}
+.kc-chiffres div{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:14px;padding:12px 14px}
+.kc-chiffres b{grid-column:2;grid-row:1/3;font-size:32px}
+.kc-chiffres em{grid-column:1/-1;margin-top:8px}}

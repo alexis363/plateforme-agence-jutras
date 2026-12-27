@@ -39,9 +39,12 @@ export default async function FicheClient({ params }: { params: Promise<{ id: st
         <Factures clientId={id} factures={sesFactures} prevues={facturesPrevues(c, factures, aujourdhui())} prochainNumero={prochainNumero(factures)} />
       </div>
       {(c.kairosId || /kairos/i.test(c.produit)) && (
-        <div className="bloc" style={{ marginBottom: 20 }}>
-          <h2>Kairos</h2>
-          <p className="note" style={{ marginTop: -6 }}>Des nombres seulement : l'Agence Jutras ne voit jamais les demandes ni les clients de son client.</p>
+        <div className="kairos-carte">
+          <div className="kc-tete">
+            <h2 className="kc-logo" aria-label="Kairos Soumission"><small>AGENCE JUTRAS</small><b>KAIROS</b><i /><small>SOUMISSION</small></h2>
+            {c.kairosId && c.kairosEtat && <span className={`pastille ${c.kairosEtat.statut === "active" ? "p-kairos" : "p-alerte"}`}>{c.kairosEtat.statut === "active" ? "Accès actif" : "Accès suspendu"}</span>}
+          </div>
+          <p className="note kc-note">Des nombres seulement : l'Agence Jutras ne voit jamais les demandes ni les clients de son client.</p>
           <Kairos client={c} semaines={semaines} panne={panne} branche={kairosBranche()} />
         </div>
       )}

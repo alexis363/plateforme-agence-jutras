@@ -48,19 +48,19 @@ export default function Kairos({ client: c, semaines, panne, branche }: { client
       {panne && <p className="erreur" role="status">Kairos ne répond pas en ce moment.{u ? " Voici les derniers chiffres connus." : ""}</p>}
       {c.kairosId && u && (
         <>
-          <p className="kairos-activite">Dernière activité : <b>{depuis(u.derniereActivite)}</b> · Dernière demande reçue : <b>{depuis(u.derniereDemande)}</b></p>
-          <div className="table-defile"><table className="table-simple">
-            <thead><tr><th></th><th>7 jours</th><th>30 jours</th></tr></thead>
-            <tbody>
-              <tr><td>Demandes reçues</td><td>{u.jours7.demandes}</td><td>{u.jours30.demandes}</td></tr>
-              <tr><td>Devis créés</td><td>{u.jours7.devisCrees}</td><td>{u.jours30.devisCrees}</td></tr>
-              <tr><td>Devis envoyés</td><td>{u.jours7.devisEnvoyes}</td><td>{u.jours30.devisEnvoyes}</td></tr>
-            </tbody>
-          </table></div>
+          <dl className="kc-activite">
+            <div><dt>Dernière activité</dt><dd>{depuis(u.derniereActivite)}</dd></div>
+            <div><dt>Dernière demande reçue</dt><dd>{depuis(u.derniereDemande)}</dd></div>
+          </dl>
+          <div className="kc-chiffres">
+            {([["Demandes reçues", "demandes"], ["Devis créés", "devisCrees"], ["Devis envoyés", "devisEnvoyes"]] as const).map(([nom, k]) => (
+              <div key={k}><span>{nom}</span><b>{u.jours7[k]}</b><small>7 derniers jours</small><em>{u.jours30[k]} en 30 jours</em></div>
+            ))}
+          </div>
           <p className="note">En ce moment : {u.demandesOuvertes} demande{u.demandesOuvertes > 1 ? "s" : ""} en cours, {u.devisEnAttente} devis pas encore envoyé{u.devisEnAttente > 1 ? "s" : ""}.
             {canaux.length > 0 && <> Demandes des 30 derniers jours : {canaux.map(([k, n]) => `${CANAUX[k] ?? k} ${n}`).join(", ")}.</>}</p>
-          <div className="suivi-actions">
-            {BRANCHEMENTS.map(([k, nom]) => <span key={k} className={`pastille ${u.branchements[k] ? "p-ok" : "p-neutre"}`}>{nom} : {u.branchements[k] ? "branché" : "non branché"}</span>)}
+          <div className="suivi-actions kc-branchements">
+            {BRANCHEMENTS.map(([k, nom]) => <span key={k} className={`pastille ${u.branchements[k] ? "p-kairos" : "kc-absent"}`}>{nom} : {u.branchements[k] ? "branché" : "non branché"}</span>)}
           </div>
           {debut >= 0 && (
             <details className="fermes" style={{ marginTop: 14 }}><summary>Semaine par semaine</summary>
@@ -75,7 +75,7 @@ export default function Kairos({ client: c, semaines, panne, branche }: { client
       {branche && !liste && (
         <div className="suivi-actions" style={{ marginTop: 14 }}>
           {c.kairosId && <button type="button" className="lien" disabled={occupe} onClick={() => agir("POST")}>{occupe ? "Lecture…" : "Actualiser"}</button>}
-          <button type="button" className={c.kairosId ? "lien" : "btn-2"} disabled={occupe} onClick={ouvrir}>{c.kairosId ? "Réglages" : "Relier à Kairos"}</button>
+          <button type="button" className={c.kairosId ? "lien" : "btn"} disabled={occupe} onClick={ouvrir}>{c.kairosId ? "Réglages" : "Relier à Kairos"}</button>
           {c.kairosLuLe && <small className="note" style={{ margin: 0 }}>Lu à {new Date(c.kairosLuLe).toLocaleTimeString("fr-CA", { timeZone: "America/Toronto", hour: "2-digit", minute: "2-digit" })}, le {jour(LOCAL.format(new Date(c.kairosLuLe)))}</small>}
         </div>
       )}
