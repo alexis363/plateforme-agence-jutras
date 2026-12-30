@@ -8,6 +8,7 @@ import Actions from "./Actions.tsx";
 import SiteWeb from "../../SiteWeb.tsx";
 import SupprimerReference from "./SupprimerReference.tsx";
 import { momentTexte } from "@/lib/agenda.ts";
+import { estConsultation } from "@/lib/types.ts";
 
 export default async function FicheReference({ params }: { params: Promise<{ id: string }> }) {
   await exigerAdmin();
@@ -64,7 +65,7 @@ export default async function FicheReference({ params }: { params: Promise<{ id:
               <div><span>Cellulaire</span><b><a href={`tel:${r.cellulaire}`}>{r.cellulaire}</a></b></div>
               <div><span>Courriel</span><b>{r.courriel || "—"}</b></div>
               <div><span>Site web</span><b><SiteWeb url={`/api/admin/references/${r.id}`} valeur={r.siteWeb} /></b></div>
-              <div><span>Rendez-vous</span><b>{r.rendezVous ? momentTexte(r.rendezVous) : r.moment}</b></div>
+              <div><span>Rendez-vous</span><b>{r.rendezVous ? `${momentTexte(r.rendezVous)}${estConsultation(r.moment) ? " (consultation d'une heure)" : ""}` : r.moment}</b></div>
               {m && <div><span>Attribué à l'ambassadeur jusqu'au</span><b>{dateLongue(expire.toISOString())}</b></div>}
             </div>
             {r.casseTete && <><div className="etiq" style={{ marginTop: 14 }}>Son plus gros casse-tête</div><p style={{ margin: 0, fontSize: 14 }}>{r.casseTete}</p></>}

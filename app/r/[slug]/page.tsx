@@ -98,7 +98,7 @@ export default async function PageReference({ params }: { params: Promise<{ slug
           <div className="etape"><div className="rond">2</div><h3>On installe Kairos chez vous</h3><p>À votre nom, avec vos services et votre façon de faire vos prix. On vous montre comment l'utiliser.</p></div>
           <div className="etape"><div className="rond">3</div><h3>Votre premier mois est offert</h3><p>Vous l'utilisez dans votre vraie saison. Vous décidez ensuite si vous continuez.</p></div>
         </div>
-        <p className="preuve">Kairos est <b>en service chez Émondage JMF</b>, dans la région de Québec, depuis octobre 2026.</p>
+        <p className="preuve">Kairos est <b>en service chez Émondage JMF</b>, dans la région de Québec, depuis novembre 2026.</p>
       </div></section>
 
       <section className="s" id="rdv"><div className="wrap rdv">

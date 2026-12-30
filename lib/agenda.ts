@@ -1,4 +1,4 @@
-// Les rendez-vous de 15 minutes, pris directement dans l'agenda Google d'Alexis (option A, choisie le 18 nov. 2026).
+// Les rendez-vous (15 minutes pour Kairos, ou une heure de consultation), pris directement dans l'agenda Google d'Alexis (option A, choisie le 18 nov. 2026).
 //
 // 1. Les plages viennent des réglages de la console (durée, pause, disponibilités, en heure de Québec),
 //    moins le préavis de 12 h. Sans réglages enregistrés, les valeurs par défaut ci-dessous s'appliquent.
@@ -16,7 +16,7 @@ export const PREAVIS_H = 12;
 const PAS_MIN = 15;
 
 import { rendezVousPris, lireReglagesAgenda } from "./depot.ts";
-import type { ReglagesAgenda } from "./types.ts";
+import { DUREE_CONSULTATION, type ReglagesAgenda, type TypeRencontre } from "./types.ts";
 
 // Les valeurs par défaut : les disponibilités d'Alexis au 18 nov. 2026 (0 = dimanche … 6 = samedi), 15 minutes, sans pause.
 export const REGLAGES_DEFAUT: ReglagesAgenda = {
@@ -31,6 +31,10 @@ export const REGLAGES_DEFAUT: ReglagesAgenda = {
 export async function reglagesAgenda(): Promise<ReglagesAgenda> {
   return (await lireReglagesAgenda()) ?? REGLAGES_DEFAUT;
 }
+
+// Les mêmes disponibilités et la même pause, avec la durée de la rencontre choisie.
+const pourType = (r: ReglagesAgenda, type: TypeRencontre): ReglagesAgenda =>
+  type === "consultation" ? { ...r, duree: DUREE_CONSULTATION } : r;
 
 // ---------- Heure de Québec ↔ instant universel, sans bibliothèque ----------
 
@@ -180,10 +184,10 @@ export async function agendasLus(): Promise<{ noms: string[]; listeRefusee: bool
 }
 
 // Ce qui est déjà pris entre deux instants, dans tous les agendas. Les rendez-vous de la plateforme comptent pour
-// la durée réglée.
+// la durée réglée, ou une heure pour une consultation.
 async function occupe(de: number, a: number, duree: number): Promise<{ debut: number; fin: number }[]> {
   const deja = (await rendezVousPris(new Date(de - 120 * 60e3).toISOString()))
-    .map((iso) => ({ debut: Date.parse(iso), fin: Date.parse(iso) + duree * 60e3 }));
+    .map((p) => ({ debut: Date.parse(p.debut), fin: Date.parse(p.debut) + (p.consultation ? DUREE_CONSULTATION : duree) * 60e3 }));
   if (!googleConfigure()) return deja;
   const { ids } = await tousLesAgendas();
   const rep = await fetch("https://www.googleapis.com/calendar/v3/freeBusy", {
@@ -206,12 +210,13 @@ const chevauche = (debut: number, pris: { debut: number; fin: number }[], r: Reg
   pris.some((p) => debut - r.pause * 60e3 < p.fin && debut + (r.duree + r.pause) * 60e3 > p.debut);
 
 // Les plages libres de cette semaine et des 3 suivantes, regroupées par jour.
-export async function plagesLibres(): Promise<JourDePlages[]> {
-  const r = await reglagesAgenda();
+export async function plagesLibres(type: TypeRencontre = "kairos"): Promise<JourDePlages[]> {
+  const reglages = await reglagesAgenda();
+  const r = pourType(reglages, type);
   const toutes = plagesTheoriques(r);
   if (!toutes.length) return [];
   const marge = (r.duree + r.pause) * 60e3;
-  const pris = await occupe(toutes[0].debut - r.pause * 60e3, toutes[toutes.length - 1].debut + marge, r.duree);
+  const pris = await occupe(toutes[0].debut - r.pause * 60e3, toutes[toutes.length - 1].debut + marge, reglages.duree);
   const jours = new Map<string, JourDePlages>();
   for (const p of toutes) {
     if (chevauche(p.debut, pris, r)) continue;
@@ -223,24 +228,27 @@ export async function plagesLibres(): Promise<JourDePlages[]> {
 }
 
 // Vérifie, au moment de réserver, que la plage existe encore et qu'elle est toujours libre.
-export async function plageEncoreLibre(debutIso: string): Promise<boolean> {
-  const r = await reglagesAgenda();
+export async function plageEncoreLibre(debutIso: string, type: TypeRencontre = "kairos"): Promise<boolean> {
+  const reglages = await reglagesAgenda();
+  const r = pourType(reglages, type);
   const debut = Date.parse(debutIso);
   if (!plagesTheoriques(r).some((p) => p.debut === debut)) return false;
-  return !chevauche(debut, await occupe(debut - r.pause * 60e3, debut + (r.duree + r.pause) * 60e3, r.duree), r);
+  return !chevauche(debut, await occupe(debut - r.pause * 60e3, debut + (r.duree + r.pause) * 60e3, reglages.duree), r);
 }
 
 // ambassadeur : le membre qui a référé, ou null pour un rendez-vous pris sur le site web.
-export type Rdv = { debut: string; entreprise: string; contact: string; metier: string; cellulaire: string; courriel: string; casseTete: string; ambassadeur: string | null };
+export type Rdv = { debut: string; entreprise: string; contact: string; metier: string; cellulaire: string; courriel: string; casseTete: string; ambassadeur: string | null; type?: TypeRencontre };
 
 // Crée le rendez-vous dans l'agenda d'Alexis, avec un lien Google Meet ; Google envoie l'invitation à l'entrepreneur.
 // Retourne l'identifiant de l'événement (null en agenda simulé).
 export async function creerRendezVous(r: Rdv): Promise<string | null> {
   if (!googleConfigure()) return null;
-  const { duree } = await reglagesAgenda();
+  const consultation = r.type === "consultation";
+  const { duree } = pourType(await reglagesAgenda(), r.type ?? "kairos");
   const debut = Date.parse(r.debut);
   const description = [
     r.ambassadeur ? `Recommandé par : ${r.ambassadeur}` : "Pris sur le site agencejutras.com",
+    consultation ? "Consultation gratuite d'une heure : 3 idées concrètes pour utiliser l'IA dans votre entreprise" : "",
     `Entreprise : ${r.entreprise}${r.metier ? ` (${r.metier})` : ""}`,
     `Contact : ${r.contact}, ${r.cellulaire}`,
     r.casseTete ? `Son plus gros casse-tête : ${r.casseTete}` : "",
@@ -250,7 +258,7 @@ export async function creerRendezVous(r: Rdv): Promise<string | null> {
       : "On se parle sur Google Meet : le lien est dans cette invitation.",
   ].filter((l, i, t) => l || i === t.length - 2).join("\n");
   const evenement = {
-    summary: r.ambassadeur ? `Google Meet ${duree} min · Kairos · ${r.entreprise}` : `Google Meet ${duree} min · Agence Jutras · ${r.entreprise}`,
+    summary: r.ambassadeur ? `Google Meet ${duree} min · Kairos · ${r.entreprise}` : `Google Meet ${consultation ? "1 h · Consultation" : `${duree} min`} · Agence Jutras · ${r.entreprise}`,
     description,
     start: { dateTime: new Date(debut).toISOString(), timeZone: FUSEAU },
     end: { dateTime: new Date(debut + duree * 60e3).toISOString(), timeZone: FUSEAU },

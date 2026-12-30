@@ -48,7 +48,15 @@ export type ReglagesAgenda = {
 
 export type Visite = { membreId: string; le: string };
 
-// Un rendez-vous de 15 minutes pris sur le site web (agencejutras.com), sans lien de référence.
+// Deux rencontres possibles sur le site web (décision d'Alexis du 30 déc. 2026) : 15 minutes pour parler de Kairos
+// (la durée des réglages), ou la consultation gratuite d'une heure. Les pages de référence prennent toujours « kairos ».
+export type TypeRencontre = "kairos" | "consultation";
+export const DUREE_CONSULTATION = 60;
+// Le « moment » enregistré d'une consultation commence toujours par ces mots : c'est ce qui la distingue dans la base.
+export const CONSULTATION = "Consultation d'une heure";
+export const estConsultation = (moment: string | null) => !!moment?.startsWith(CONSULTATION);
+
+// Un rendez-vous pris sur le site web (agencejutras.com), sans lien de référence.
 export type RdvSite = {
   id: string;
   entreprise: string;

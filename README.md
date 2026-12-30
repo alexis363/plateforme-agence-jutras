@@ -68,7 +68,8 @@ la section Kairos. Le site lit `GET /api/avis` ; sans avis publié, ou si la pla
 ### Le formulaire du site web
 
 La section contact de www.agencejutras.com a le même formulaire, sans ambassadeur (demande d'Alexis du 18 nov. 2026).
-Il appelle `GET /api/rdv/plages` et `POST /api/rdv` ; depuis le 19 nov. 2026 la demande devient un **prospect** dans
+Depuis le 30 déc. 2026, on y choisit entre **1 heure de consultation gratuite** (`type=consultation`, 60 minutes, toujours) et **15 minutes pour
+Kairos** (la durée des Réglages, par défaut). Il appelle `GET /api/rdv/plages` et `POST /api/rdv` ; depuis le 19 nov. 2026 la demande devient un **prospect** dans
 `refs` (sans ambassadeur, `source = 'site'`), suivi dans « Mes prospects » comme ceux des liens ; l'adresse de la plateforme est dans
 l'attribut `data-api` du bloc `#rdv` de `index.html`. Seuls `https://www.agencejutras.com` et `https://agencejutras.com`
 peuvent l'appeler (`lib/cors.ts`) ; `SITE_ORIGINES` en ajoute d'autres pour un essai. Un champ piège invisible arrête

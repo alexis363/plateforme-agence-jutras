@@ -150,6 +150,24 @@ verifier((await fetch(`${APP}/api/profil`, { method: "PUT", headers: { "Content-
 // 6. Un lien qui n'existe pas renvoie « introuvable ».
 verifier((await page(`/r/personne-${id}`)).status === 404, "un lien inconnu n'existe pas");
 
+// 6b. Le formulaire du site : 15 minutes pour Kairos ou une heure de consultation (30 déc. 2026).
+// Réserver pour vrai se teste seulement en local : sur la vraie base, un prospect et un événement seraient créés.
+const plages = async (type) => (await (await fetch(`${APP}/api/rdv/plages${type ? `?type=${type}` : ""}`)).json()).jours.flatMap((j) => j.plages.map((p) => p.debut));
+const [courtes, longues] = [await plages(), await plages("consultation")];
+verifier(longues.length > 0 && longues.length < courtes.length && longues.every((p) => courtes.includes(p)), "une heure de consultation offre seulement les plages où une heure complète est libre");
+if (!SUPABASE) {
+  const plus = (iso, min) => new Date(Date.parse(iso) + min * 60e3).toISOString();
+  const reserver = (debut, type) => fetch(`${APP}/api/rdv`, json({ prenom: "Site", nom: "Test", entreprise: `Site ${id}`, cellulaire: "418-555-3001", courriel: `site-${id}@test.local`, casseTete: "", debut, ...(type ? { type } : {}) }));
+  const h = longues[0];
+  verifier((await reserver(h, "consultation")).ok, "une consultation d'une heure se réserve");
+  const apres = await plages();
+  verifier([0, 15, 30, 45].every((m) => !apres.includes(plus(h, m))), "la consultation bloque l'heure au complet, même pour les rencontres de 15 minutes");
+  verifier((await reserver(plus(h, 45))).status === 409, "personne ne peut réserver 15 minutes au milieu d'une consultation");
+  const courte = apres.find((p) => longues.includes(p));
+  verifier((await reserver(courte)).ok && !(await plages("consultation")).includes(courte), "une rencontre de 15 minutes empêche une consultation au même moment");
+  verifier((await reserver(courtes.at(-1), "autre")).status === 400, "un type de rencontre inconnu est refusé");
+}
+
 // 7. Les règles : se référer soi-même, et le premier qui réfère gagne.
 await fetch(`${APP}/api/r/${B.slug}/demande`, json({ contact: "Bruno Test", entreprise: `Moi ${id}`, metier: "Ramonage", cellulaire: "418-555-1002", courriel: `prospect-${id}@test.local`, casseTete: "", moment: "lundi, midi" }));
 await relire();

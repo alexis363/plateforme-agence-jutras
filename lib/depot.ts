@@ -12,6 +12,7 @@ import { randomUUID, createHash, randomBytes } from "node:crypto";
 import { cache } from "react";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Base, Membre, Reference, RdvSite, ReglagesAgenda, Jeton, CourrielLocal, Evenement, Client, Facture, EtapeClient, Avis, DemandeSoutien, UsageKairos, SemaineKairos } from "./types.ts";
+import { estConsultation } from "./types.ts";
 import { VALIDITE_MOIS } from "./regles.ts";
 import { toutesLesPages } from "./pages.ts";
 
@@ -435,14 +436,16 @@ export async function creerReference(membreId: string, d: NouvelleDemande): Prom
 }
 
 // Les rendez-vous déjà pris par la plateforme (à partir d'une date) : ils bloquent leur plage même si
-// Google Agenda ne les montre pas encore. Seulement des heures : rien sur qui les a pris.
-export async function rendezVousPris(apres: string): Promise<string[]> {
+// Google Agenda ne les montre pas encore. Seulement des heures, et si c'est
+// une consultation d'une heure : rien sur qui les a pris.
+export async function rendezVousPris(apres: string): Promise<{ debut: string; consultation: boolean }[]> {
   // Depuis le 19 nov. 2026, les rendez-vous du site sont aussi dans refs (prospects « site »).
   if (moteur() === "supabase") {
-    return liste(await sb()!.from("refs").select("rendez_vous").gte("rendez_vous", apres)).map((x) => x.rendez_vous as string);
+    return liste(await sb()!.from("refs").select("rendez_vous, moment").gte("rendez_vous", apres))
+      .map((x) => ({ debut: x.rendez_vous as string, consultation: estConsultation(x.moment as string) }));
   }
   const b = await lire();
-  return b.references.filter((r) => r.rendezVous && r.rendezVous >= apres).map((r) => r.rendezVous!);
+  return b.references.filter((r) => r.rendezVous && r.rendezVous >= apres).map((r) => ({ debut: r.rendezVous!, consultation: estConsultation(r.moment) }));
 }
 
 // ---------- Réglages de l'agenda (lus par tous, écrits seulement par la console) ----------
@@ -474,7 +477,7 @@ export async function adminEcrireReglagesAgenda(r: ReglagesAgenda): Promise<void
 export async function creerRdvSite(d: Omit<RdvSite, "id" | "creeLe">): Promise<Reference> {
   const historique: Evenement[] = [
     { le: maintenant(), quoi: "Demande de rendez-vous sur le site web" },
-    ...(d.rendezVous ? [{ le: maintenant(), quoi: `Rendez-vous découverte prévu le ${d.moment}` }] : []),
+    ...(d.rendezVous ? [{ le: maintenant(), quoi: estConsultation(d.moment) ? `Prévu : ${d.moment}` : `Rendez-vous découverte prévu le ${d.moment}` }] : []),
   ];
   if (moteur() === "supabase") {
     return refDe(ok(await sb()!.from("refs").insert({

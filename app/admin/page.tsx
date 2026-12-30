@@ -4,6 +4,7 @@ import { adminTout, adminCRM } from "@/lib/depot.ts";
 import { aujourdhui, jour, argent, statutFacture, facturesPrevues, PREAVIS_FACTURE } from "@/lib/crm.ts";
 import { RECOMPENSE, dateCourte, dateLongue } from "@/lib/regles.ts";
 import { momentCourt } from "@/lib/agenda.ts";
+import { estConsultation } from "@/lib/types.ts";
 
 export default async function Aujourdhui() {
   const admin = await exigerAdmin();
@@ -75,7 +76,7 @@ export default async function Aujourdhui() {
           ))}
           {aAppeler.map((r) => (
             <div className="tache" key={r.id}>
-              <div className="t-txt"><b>Appeler {r.contact}, {r.entreprise}</b><small>{r.cellulaire} · {r.rendezVous ? `rendez-vous le ${momentCourt(r.rendezVous)}` : r.moment} · {source(r.membreId, r.source)}</small></div>
+              <div className="t-txt"><b>Appeler {r.contact}, {r.entreprise}</b><small>{r.cellulaire} · {r.rendezVous ? `${estConsultation(r.moment) ? "consultation d'une heure" : "rendez-vous"} le ${momentCourt(r.rendezVous)}` : r.moment} · {source(r.membreId, r.source)}</small></div>
               <Link className="lien" href={`/admin/references/${r.id}`}>Ouvrir</Link>
             </div>
           ))}
