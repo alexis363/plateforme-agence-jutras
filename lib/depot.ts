@@ -11,7 +11,7 @@ import path from "node:path";
 import { randomUUID, createHash, randomBytes } from "node:crypto";
 import { cache } from "react";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Base, Membre, Reference, RdvSite, ReglagesAgenda, Jeton, CourrielLocal, Evenement, Client, Facture, EtapeClient, Avis, DemandeSoutien, UsageKairos, SemaineKairos } from "./types.ts";
+import type { ClientVu, FactureVue, Base, Membre, Reference, RdvSite, ReglagesAgenda, Jeton, CourrielLocal, Evenement, Client, Facture, EtapeClient, Avis, DemandeSoutien, UsageKairos, SemaineKairos } from "./types.ts";
 import { estConsultation } from "./types.ts";
 import { VALIDITE_MOIS } from "./regles.ts";
 import { toutesLesPages } from "./pages.ts";
@@ -354,6 +354,7 @@ export async function supprimerMembre(membreId: string): Promise<boolean> {
     b.references = b.references.filter((r) => r.membreId !== membreId);
     b.visites = b.visites.filter((v) => v.membreId !== membreId);
     b.jetons = b.jetons.filter((j) => j.membreId !== membreId);
+    for (const c of b.clients ?? []) if (c.membreId === membreId) c.membreId = null;
     return true;
   });
 }
@@ -592,7 +593,7 @@ export async function adminSupprimerReference(id: string): Promise<"ok" | "intro
 // ---------- CRM des clients (après exigerAdmin() seulement, 12 déc. 2026) ----------
 
 const clientDe = (r: Ligne): Client => ({
-  id: r.id as string, refId: (r.ref_id as string) ?? null, entreprise: r.entreprise as string, contact: r.contact as string,
+  id: r.id as string, refId: (r.ref_id as string) ?? null, membreId: (r.membre_id as string) ?? null, entreprise: r.entreprise as string, contact: r.contact as string,
   courriel: r.courriel as string, cellulaire: r.cellulaire as string, produit: r.produit as string, debut: (r.debut as string) ?? null,
   aboMontant: r.abo_montant == null ? null : Number(r.abo_montant), aboDebut: (r.abo_debut as string) ?? null,
   aboFin: (r.abo_fin as string) ?? null, avisPrevu: (r.avis_prevu as string) ?? null,
@@ -646,7 +647,7 @@ export const adminCRM = cache(async (): Promise<CRM & { tablesManquantes?: boole
   return { clients: b.clients ?? [], factures: b.factures ?? [], etapes: b.etapesClients ?? [], avis: b.avis ?? [], soutien: b.soutien ?? [] };
 });
 
-export type NouveauClient = Omit<Client, "id" | "creeLe" | "aboMontant" | "aboDebut" | "aboFin" | "avisPrevu" | "kairosId" | "kairosSilence" | "kairosEtat" | "kairosLuLe">;
+export type NouveauClient = Omit<Client, "id" | "membreId" | "creeLe" | "aboMontant" | "aboDebut" | "aboFin" | "avisPrevu" | "kairosId" | "kairosSilence" | "kairosEtat" | "kairosLuLe">;
 
 // Créer un client. Depuis un prospect (refId) : s'il a déjà sa fiche, on la renvoie au lieu d'en créer une deuxième.
 export async function adminCreerClient(d: NouveauClient): Promise<Client> {
@@ -664,7 +665,7 @@ export async function adminCreerClient(d: NouveauClient): Promise<Client> {
     b.clients ??= [];
     const deja = d.refId ? b.clients.find((c) => c.refId === d.refId) : undefined;
     if (deja) return deja;
-    const c: Client = { id: randomUUID(), ...d, aboMontant: null, aboDebut: null, aboFin: null, avisPrevu: null, kairosId: null, kairosSilence: 7, kairosEtat: null, kairosLuLe: null, creeLe: maintenant() };
+    const c: Client = { id: randomUUID(), membreId: null, ...d, aboMontant: null, aboDebut: null, aboFin: null, avisPrevu: null, kairosId: null, kairosSilence: 7, kairosEtat: null, kairosLuLe: null, creeLe: maintenant() };
     b.clients.push(c);
     return c;
   });
@@ -674,7 +675,7 @@ const COLONNES_CLIENT: Record<string, string> = {
   siteWeb: "site_web", aboMontant: "abo_montant", aboDebut: "abo_debut", aboFin: "abo_fin", avisPrevu: "avis_prevu", kairosSilence: "kairos_silence",
 };
 
-export async function adminMajClient(id: string, d: Partial<Omit<Client, "id" | "creeLe" | "refId" | "kairosId" | "kairosEtat" | "kairosLuLe">>): Promise<boolean> {
+export async function adminMajClient(id: string, d: Partial<Omit<Client, "id" | "creeLe" | "refId" | "membreId" | "kairosId" | "kairosEtat" | "kairosLuLe">>): Promise<boolean> {
   if (moteur() === "supabase") {
     const ligne: Ligne = {};
     for (const [k, v] of Object.entries(d)) if (v !== undefined) ligne[COLONNES_CLIENT[k] ?? k] = v;
@@ -705,6 +706,54 @@ export async function adminSupprimerClient(id: string): Promise<boolean> {
     b.kairosSemaines = (b.kairosSemaines ?? []).filter((s) => s.clientId !== id);
     return b.clients.length < avant;
   });
+}
+
+// Relier un compte à une fiche client, ou le délier (null) : c'est ce lien qui ouvre l'espace client (30 déc. 2026).
+// Une fiche déjà reliée ne change pas de compte sans être déliée d'abord.
+export async function adminRelierMembre(clientId: string, membreId: string | null): Promise<"ok" | "introuvable" | "deja-pris"> {
+  if (moteur() === "supabase") {
+    let q = sb()!.from("clients").update({ membre_id: membreId }).eq("id", clientId);
+    if (membreId) q = q.is("membre_id", null);
+    const r = await q.select("id");
+    if (r.error?.code === "23505") return "deja-pris";
+    return (ok(r) as unknown[]).length ? "ok" : "introuvable";
+  }
+  return ecrire((b) => {
+    const c = (b.clients ?? []).find((x) => x.id === clientId && (!membreId || !x.membreId));
+    if (!c) return "introuvable" as const;
+    if (membreId && b.clients!.some((x) => x.membreId === membreId)) return "deja-pris" as const;
+    c.membreId = membreId;
+    return "ok" as const;
+  });
+}
+
+// ---------- L'espace client : toujours le membre de la SESSION (30 déc. 2026) ----------
+
+// La fiche du client connecté, ou null s'il est seulement ambassadeur. Tant que la migration du 30 déc. 2026 n'est pas
+// exécutée, la colonne manque : personne n'a d'espace client, et l'espace ambassadeur marche comme avant.
+export const clientDuMembre = cache(async (membreId: string): Promise<ClientVu | null> => {
+  const vu = (c: Client): ClientVu => ({
+    id: c.id, entreprise: c.entreprise, produit: c.produit, debut: c.debut, aboMontant: c.aboMontant, aboDebut: c.aboDebut, aboFin: c.aboFin,
+    kairos: c.kairosId ? c.kairosEtat?.statut ?? null : null,
+  });
+  if (moteur() === "supabase") {
+    const r = await sb()!.from("clients").select("*").eq("membre_id", membreId).maybeSingle();
+    if (r.error?.code === "42703" || r.error?.code === "PGRST204") return null;
+    const l = ok(r) as Ligne | null;
+    return l ? vu(clientDe(l)) : null;
+  }
+  const c = ((await lire()).clients ?? []).find((x) => x.membreId === membreId);
+  return c ? vu(c) : null;
+});
+
+// Ses factures, sans les notes de la console ni le lien du Google Drive (privé).
+export async function facturesDuMembre(membreId: string): Promise<FactureVue[]> {
+  const c = await clientDuMembre(membreId);
+  if (!c) return [];
+  const l = moteur() === "supabase"
+    ? liste(await sb()!.from("factures").select("*").eq("client_id", c.id).order("envoyee_le", { ascending: false })).map(factureDe)
+    : ((await lire()).factures ?? []).filter((f) => f.clientId === c.id).sort((a, b) => b.envoyeeLe.localeCompare(a.envoyeeLe));
+  return l.map((f) => ({ id: f.id, clientId: f.clientId, numero: f.numero, envoyeeLe: f.envoyeeLe, echeance: f.echeance, montant: f.montant, payeeLe: f.payeeLe, periode: f.periode }));
 }
 
 export type NouvelleFacture = Omit<Facture, "id" | "creeLe" | "clientId" | "payeeLe">;

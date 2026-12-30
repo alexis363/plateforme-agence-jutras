@@ -211,3 +211,7 @@ create table if not exists kairos_semaines (
 alter table kairos_semaines enable row level security;
 revoke all on kairos_semaines from anon, authenticated;
 grant all on kairos_semaines to service_role;
+
+-- L'espace client : le compte relié à une fiche client (30 déc. 2026).
+alter table clients add column if not exists membre_id uuid references membres(id) on delete set null;
+create unique index if not exists clients_membre on clients (membre_id) where membre_id is not null;

@@ -19,7 +19,7 @@ export function jour(d: string | null): string {
 
 export type StatutFacture = "payee" | "retard" | "envoyee";
 
-export function statutFacture(f: Facture, ajd = aujourdhui()): StatutFacture {
+export function statutFacture(f: Pick<Facture, "payeeLe" | "echeance">, ajd = aujourdhui()): StatutFacture {
   if (f.payeeLe) return "payee";
   if (f.echeance && f.echeance < ajd) return "retard";
   return "envoyee";
@@ -57,7 +57,7 @@ export type FacturePrevue = { clientId: string; date: string; montant: number };
 
 // Les factures de l'abonnement pas encore envoyées : toutes celles dont la date est d'ici `jusqua`, et au moins la
 // prochaine. Un mois est réglé dès qu'une facture de ce client porte cette période.
-export function facturesPrevues(c: Client, factures: Facture[], jusqua: string): FacturePrevue[] {
+export function facturesPrevues(c: Pick<Client, "id" | "aboMontant" | "aboDebut" | "aboFin">, factures: Pick<Facture, "clientId" | "periode">[], jusqua: string): FacturePrevue[] {
   if (!c.aboMontant || !c.aboDebut) return [];
   const faits = new Set(factures.filter((f) => f.clientId === c.id && f.periode).map((f) => f.periode!.slice(0, 7)));
   const prevues: FacturePrevue[] = [];

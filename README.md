@@ -50,7 +50,8 @@ réservé, puis crée l'événement dans l'agenda (Google envoie l'invitation). 
   prospect et d'un client), puis `supabase/migration-2026-12-27-visites.sql` (la base compte les visites) et
   `supabase/migration-2026-12-27-avis-soutien.sql` (abonnement mensuel, avis, soutien) et
   `supabase/migration-2026-12-27-avis-publies.sql` (publier un avis), puis
-  `supabase/migration-2026-12-27-kairos.sql` (utilisation de Kairos), une fois chacun.
+  `supabase/migration-2026-12-27-kairos.sql` (utilisation de Kairos) et
+  `supabase/migration-2026-12-30-espace-client.sql` (l'espace client), une fois chacun.
 
 ### L'état de Kairos chez un client
 
@@ -74,6 +75,14 @@ Kairos** (la durée des Réglages, par défaut). Il appelle `GET /api/rdv/plages
 l'attribut `data-api` du bloc `#rdv` de `index.html`. Seuls `https://www.agencejutras.com` et `https://agencejutras.com`
 peuvent l'appeler (`lib/cors.ts`) ; `SITE_ORIGINES` en ajoute d'autres pour un essai. Un champ piège invisible arrête
 les robots simples.
+
+## L'espace client
+
+Demande d'Alexis du 30 déc. 2026 : la personne se crée d'abord un compte ambassadeur ; dans la console → **Ambassadeurs**, « Rendre client »
+relie ce compte à une fiche client (`clients.membre_id`), existante ou nouvelle. En se connectant, elle arrive dans `/client` (accueil, factures, profil)
+et bascule vers `/compte` en haut de la page. Le lien décide de tout, pas le rôle du compte. Un client ne reçoit jamais les notes privées
+ni le lien du Google Drive (`ClientVu`, `FactureVue`). « Fermer l'accès » délie le compte : la fiche et les factures restent.
+On vouvoie les clients. À venir : soutien, documents.
 
 ## Le compte admin
 

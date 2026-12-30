@@ -123,6 +123,7 @@ verifier(crmMembre.status === 403, "un membre ne peut pas créer de fiche client
 for (const [url, methode] of [["/api/admin/clients/x", "PATCH"], ["/api/admin/clients/x/factures", "POST"], ["/api/admin/factures/x", "PATCH"], ["/api/admin/etapes/x", "DELETE"],
   ["/api/admin/clients/x/avis", "POST"], ["/api/admin/avis/x", "PATCH"], ["/api/admin/avis/x", "DELETE"],
   ["/api/admin/clients/x/soutien", "POST"], ["/api/admin/soutien/x", "PATCH"], ["/api/admin/soutien/x", "DELETE"], ["/api/admin/recherche", "POST"],
+  ["/api/admin/membres/x/client", "POST"], ["/api/admin/membres/x/client", "DELETE"],
   ["/api/admin/clients/x/kairos", "PUT"], ["/api/admin/clients/x/kairos", "POST"]]) {
   const r = await fetch(`${APP}${url}`, { method: methode, headers: { "Content-Type": "application/json", Cookie: sa.temoin }, body: "{}" });
   verifier(r.status === 403, `un membre est refusé : ${methode} ${url}`);
@@ -175,6 +176,49 @@ verifier(!!base().references.find((r) => r.entreprise === `Moi ${id}`)?.fermee, 
 await fetch(`${APP}/api/r/${A.slug}/demande`, json({ contact: "Dany Client", entreprise: `Doublon ${id}`, metier: "Émondage", cellulaire: "(418) 555-2001", courriel: `prospect-${id}@test.local`, casseTete: "", moment: "mardi, midi" }));
 await relire();
 verifier(base().references.find((r) => r.entreprise === `Doublon ${id}`)?.fermee === "Déjà référée par un autre ambassadeur", "le premier qui réfère gagne");
+
+// 7b. L'espace client (30 déc. 2026) : fermé aux ambassadeurs, ouvert par la console, et chacun voit seulement son entreprise.
+const vers = (r) => new URL(r.headers.get("location") ?? "/aucun", APP).pathname;
+for (const chemin of ["/client", "/client/factures", "/client/profil"]) {
+  verifier(vers(await page(chemin)) === "/connexion", `sans session, ${chemin} renvoie à la connexion`);
+  verifier(vers(await page(chemin, sa.temoin)) === "/compte", `un ambassadeur est renvoyé hors de ${chemin}`);
+}
+// Le reste demande la console : en local seulement, avec le compte de démonstration (npm run demo).
+if (!SUPABASE) {
+  const adm = await connecter("alexis@agencejutras.com", "demonstration");
+  const admin = (adm.headers.get("set-cookie") ?? "").split(";")[0];
+  verifier(adm.ok && (await adm.json()).vers === "/admin", "la console s'ouvre");
+  const agir = (url, method, corps) => fetch(`${APP}${url}`, { method, headers: { "Content-Type": "application/json", Cookie: admin }, body: JSON.stringify(corps ?? {}) });
+  await relire();
+  const [mA, mB] = [A, B].map((x) => base().membres.find((m) => m.courriel === x.courriel).id);
+  const [entA, entB] = [`Client A ${id}`, `Client B ${id}`];
+  const ficheA = (await (await agir(`/api/admin/membres/${mA}/client`, "POST", { entreprise: entA })).json()).id;
+  const creeB = await agir("/api/admin/clients", "POST", { refId: null, entreprise: entB, contact: "", courriel: "", cellulaire: "", produit: "Kairos", debut: "", notes: `NOTE-PRIVEE-${id}` });
+  const ficheB = (await creeB.json()).id;
+  verifier((await agir(`/api/admin/membres/${mB}/client`, "POST", { clientId: ficheA })).status === 409, "une fiche déjà reliée ne passe pas à un autre compte");
+  verifier((await agir(`/api/admin/membres/${mB}/client`, "POST", { clientId: ficheB })).ok, "un compte se relie à une fiche existante");
+  verifier((await agir(`/api/admin/membres/${mA}/client`, "POST", { entreprise: "Encore" })).status === 409, "un compte n'a qu'une seule fiche client");
+  const facture = (n) => ({ numero: n, envoyeeLe: "2026-12-10", echeance: "2026-12-25", montant: 12.34, lien: `https://drive.google.com/prive-${id}`, notes: `NOTE-FACTURE-${id}`, periode: null });
+  await agir(`/api/admin/clients/${ficheA}/factures`, "POST", facture(`FA-${id}`));
+  await agir(`/api/admin/clients/${ficheB}/factures`, "POST", facture(`FB-${id}`));
+  verifier((await (await connecter(A.courriel, MDP)).json()).vers === "/client", "un client arrive dans son espace client en se connectant");
+  verifier(vers(await page("/", sa.temoin)) === "/client", "la page d'entrée mène le client à son espace");
+  let toutB = "";
+  for (const chemin of ["/client", "/client/factures", "/client/profil"]) {
+    const [ra, rb] = [await page(chemin, sa.temoin), await page(chemin, sb.temoin)];
+    const [ha, hb] = [await ra.text(), await rb.text()];
+    toutB += hb;
+    verifier(ra.status === 200 && rb.status === 200 && !ha.includes(entB) && !ha.includes(`FB-${id}`) && !hb.includes(entA) && !hb.includes(`FA-${id}`), `${chemin} : chaque client voit seulement son entreprise`);
+  }
+  verifier(toutB.includes(`FB-${id}`) && toutB.includes(entB), "le client voit ses propres factures");
+  verifier(!toutB.includes("NOTE-") && !toutB.includes("drive.google.com") && !toutB.includes("scrypt$"), "les notes privées et le lien du Drive ne sortent jamais de la console");
+  verifier((await page("/admin", sb.temoin)).status !== 200, "un client reste hors de la console");
+  verifier((await page("/compte", sa.temoin)).status === 200 && (await (await page("/compte", sa.temoin)).text()).includes("Espace client"), "un client garde son espace ambassadeur, avec la bascule");
+  verifier((await agir(`/api/admin/membres/${mA}/client`, "DELETE")).ok && vers(await page("/client", sa.temoin)) === "/compte", "la console peut refermer l'espace client");
+  await relire();
+  verifier(base().clients.some((c) => c.id === ficheA) && base().factures.some((f) => f.clientId === ficheA), "la fiche et ses factures restent");
+  for (const f of [ficheA, ficheB]) await agir(`/api/admin/clients/${f}`, "DELETE", { confirmation: "SUPPRIMER" });
+}
 
 // 8. Supprimer un compte : jamais le compte d'un autre, toujours avec le mot écrit et le mot de passe.
 const supp = (temoin, corps, url = "/api/compte") => fetch(`${APP}${url}`, { method: "DELETE", headers: { "Content-Type": "application/json", ...(temoin ? { Cookie: temoin } : {}) }, body: JSON.stringify(corps) });

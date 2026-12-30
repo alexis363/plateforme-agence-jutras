@@ -88,6 +88,7 @@ export type CourrielLocal = { a: string; sujet: string; texte: string; lien: str
 export type Client = {
   id: string;
   refId: string | null; // le prospect d'où il vient, s'il y en a un
+  membreId: string | null; // son compte sur la plateforme, qui ouvre l'espace client (30 déc. 2026)
   entreprise: string;
   contact: string;
   courriel: string;
@@ -108,6 +109,12 @@ export type Client = {
   notes: string; // privées : la console seulement
   creeLe: string;
 };
+
+// Ce que le client voit de sa propre fiche (30 déc. 2026) : jamais les notes privées, ni ce que la console sait de plus.
+export type ClientVu = Pick<Client, "id" | "entreprise" | "produit" | "debut" | "aboMontant" | "aboDebut" | "aboFin"> & {
+  kairos: UsageKairos["statut"] | null;
+};
+export type FactureVue = Pick<Facture, "id" | "clientId" | "numero" | "envoyeeLe" | "echeance" | "montant" | "payeeLe" | "periode">;
 
 export type Facture = {
   id: string;

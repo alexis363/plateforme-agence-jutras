@@ -2,8 +2,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { TEMOIN, DUREE_SESSION_JOURS, fabriquerSession, lireSession } from "./signature.ts";
-import { membreParId, poserRole } from "./depot.ts";
-import type { Membre } from "./types.ts";
+import { membreParId, poserRole, clientDuMembre } from "./depot.ts";
+import type { Membre, ClientVu } from "./types.ts";
 
 // Les adresses d'Alexis : ADMIN_COURRIELS="alexis@agencejutras.com,…". Le rôle se recalcule à chaque connexion.
 export function estCourrielAdmin(courriel: string): boolean {
@@ -36,6 +36,20 @@ export async function exigerMembre(): Promise<Membre> {
   const m = await membreConnecte();
   if (!m) redirect("/connexion");
   return m;
+}
+
+// L'espace client s'ouvre quand Alexis a relié ce compte à une fiche client dans la console (30 déc. 2026).
+export async function exigerClient(): Promise<{ membre: Membre; client: ClientVu }> {
+  const membre = await exigerMembre();
+  const client = await clientDuMembre(membre.id);
+  if (!client) redirect(membre.role === "admin" ? "/admin" : "/compte");
+  return { membre, client };
+}
+
+// Où arrive cette personne en se connectant : la console, l'espace client ou l'espace ambassadeur.
+export async function accueilDe(m: Membre): Promise<string> {
+  if (estCourrielAdmin(m.courriel)) return "/admin";
+  return (await clientDuMembre(m.id)) ? "/client" : "/compte";
 }
 
 export async function exigerAdmin(): Promise<Membre> {

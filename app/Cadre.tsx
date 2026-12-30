@@ -1,11 +1,14 @@
 import Link from "next/link";
 import Marque from "./Marque.tsx";
 import Navigation, { Icone, type Entree } from "./Navigation.tsx";
+import Bascule from "./Bascule.tsx";
 import type { Membre } from "@/lib/types.ts";
 
 // L'en-tête et le menu de côté, communs à l'espace membre et à la console.
-export default function Cadre({ membre, etiquette, entrees, tete, pied, children }: {
-  membre: Membre; etiquette: string; entrees: Entree[]; tete?: React.ReactNode; pied?: React.ReactNode; children: React.ReactNode;
+export default function Cadre({ membre, etiquette, entrees, tete, pied, bascule, children }: {
+  membre: Membre; etiquette: string; entrees: Entree[]; tete?: React.ReactNode; pied?: React.ReactNode;
+  bascule?: "client" | "ambassadeur"; // l'espace ouvert, pour un compte qui a les deux (30 déc. 2026)
+  children: React.ReactNode;
 }) {
   const initiales = `${membre.prenom[0] ?? ""}${membre.nom[0] ?? ""}`.toUpperCase();
   const console_ = etiquette === "Console";
@@ -42,7 +45,7 @@ export default function Cadre({ membre, etiquette, entrees, tete, pied, children
       </header>
       <div className="cadre">
         <Navigation entrees={entrees} tete={tete} pied={<>{pied}{basMobile}</>} />
-        <main>{children}</main>
+        <main>{bascule && <Bascule actif={bascule} />}{children}</main>
       </div>
     </>
   );

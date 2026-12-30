@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { membreParCourriel, confirmerMembre, normaliserCourriel, estBloque, noterEchec, effacerEchecs } from "@/lib/depot.ts";
-import { ouvrirSession, estCourrielAdmin } from "@/lib/session.ts";
+import { ouvrirSession, accueilDe } from "@/lib/session.ts";
 import { verifierMotDePasse } from "@/lib/motdepasse.ts";
 import { amorcerAdmin } from "@/lib/amorce.ts";
 
@@ -36,5 +36,5 @@ export async function POST(req: Request) {
   if (!m.confirme) await confirmerMembre(m.id);
 
   await ouvrirSession({ ...m, confirme: true });
-  return Response.json({ vers: estCourrielAdmin(m.courriel) ? "/admin" : "/compte" });
+  return Response.json({ vers: await accueilDe(m) });
 }
