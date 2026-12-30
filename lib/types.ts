@@ -115,6 +115,7 @@ export type ClientVu = Pick<Client, "id" | "entreprise" | "produit" | "debut" | 
   kairos: UsageKairos["statut"] | null;
 };
 export type FactureVue = Pick<Facture, "id" | "clientId" | "numero" | "envoyeeLe" | "echeance" | "montant" | "payeeLe" | "periode">;
+export type DemandeVue = Pick<DemandeSoutien, "id" | "ouverteLe" | "sujet" | "details" | "regleeLe">;
 
 export type Facture = {
   id: string;
@@ -168,13 +169,15 @@ export type Avis = {
   creeLe: string;
 };
 
-// Une demande de soutien. Alexis l'inscrit lui-même : les clients n'ont pas encore leur espace.
+// Une demande de soutien, écrite par le client dans son espace (parClient) ou inscrite par Alexis dans la console.
+// Le client voit seulement les siennes : celles d'Alexis peuvent contenir des notes privées (30 déc. 2026).
 export type DemandeSoutien = {
   id: string;
   clientId: string;
   ouverteLe: string;
   sujet: string;
   details: string;
+  parClient?: boolean;
   regleeLe: string | null;
   creeLe: string;
 };

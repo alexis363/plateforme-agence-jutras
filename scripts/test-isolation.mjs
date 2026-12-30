@@ -179,7 +179,9 @@ verifier(base().references.find((r) => r.entreprise === `Doublon ${id}`)?.fermee
 
 // 7b. L'espace client (30 déc. 2026) : fermé aux ambassadeurs, ouvert par la console, et chacun voit seulement son entreprise.
 const vers = (r) => new URL(r.headers.get("location") ?? "/aucun", APP).pathname;
-for (const chemin of ["/client", "/client/factures", "/client/profil"]) {
+verifier((await fetch(`${APP}/api/soutien`, json({ sujet: "Pirate", details: "" }))).status === 401, "sans session, aucune demande de soutien ne s'envoie");
+verifier((await fetch(`${APP}/api/soutien`, { ...json({ sujet: "Pirate", details: "" }), headers: { "Content-Type": "application/json", Cookie: sa.temoin } })).status === 403, "un ambassadeur qui n'est pas client n'envoie pas de demande");
+for (const chemin of ["/client", "/client/factures", "/client/soutien", "/client/profil"]) {
   verifier(vers(await page(chemin)) === "/connexion", `sans session, ${chemin} renvoie à la connexion`);
   verifier(vers(await page(chemin, sa.temoin)) === "/compte", `un ambassadeur est renvoyé hors de ${chemin}`);
 }
@@ -203,14 +205,29 @@ if (!SUPABASE) {
   await agir(`/api/admin/clients/${ficheB}/factures`, "POST", facture(`FB-${id}`));
   verifier((await (await connecter(A.courriel, MDP)).json()).vers === "/client", "un client arrive dans son espace client en se connectant");
   verifier(vers(await page("/", sa.temoin)) === "/client", "la page d'entrée mène le client à son espace");
+  const demander = (temoin, corps) => fetch(`${APP}/api/soutien`, { method: "POST", headers: { "Content-Type": "application/json", Cookie: temoin }, body: JSON.stringify(corps) });
+  // B essaie d'écrire au nom de A : l'identifiant envoyé est ignoré, la demande va dans sa propre fiche.
+  verifier((await demander(sa.temoin, { sujet: `SA-${id}`, details: "" })).ok && (await demander(sb.temoin, { sujet: `SB-${id}`, details: "Détails", clientId: ficheA })).ok, "un client envoie une demande de soutien");
+  verifier((await demander(sb.temoin, { sujet: "", details: "" })).status === 400, "une demande sans sujet est refusée");
+  await agir(`/api/admin/clients/${ficheB}/soutien`, "POST", { ouverteLe: "2026-12-20", sujet: "Appel", details: `NOTE-SOUTIEN-${id}` });
+  await relire();
+  const deB = base().soutien.find((d) => d.sujet === `SB-${id}`);
+  verifier(deB.clientId === ficheB && deB.parClient === true, "la demande va dans la fiche du client connecté, jamais dans celle d'un autre");
+  verifier(courriels().some((c) => c.a === "alexis@agencejutras.com" && c.sujet.includes(`SB-${id}`)), "Alexis reçoit un courriel");
+  verifier((await fetch(`${APP}/api/admin/soutien/${deB.id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Cookie: sb.temoin }, body: JSON.stringify({ reglee: true }) })).status === 403, "un client ne règle pas lui-même une demande");
   let toutB = "";
-  for (const chemin of ["/client", "/client/factures", "/client/profil"]) {
+  for (const chemin of ["/client", "/client/factures", "/client/soutien", "/client/profil"]) {
     const [ra, rb] = [await page(chemin, sa.temoin), await page(chemin, sb.temoin)];
     const [ha, hb] = [await ra.text(), await rb.text()];
     toutB += hb;
-    verifier(ra.status === 200 && rb.status === 200 && !ha.includes(entB) && !ha.includes(`FB-${id}`) && !hb.includes(entA) && !hb.includes(`FA-${id}`), `${chemin} : chaque client voit seulement son entreprise`);
+    verifier(ra.status === 200 && rb.status === 200 && !ha.includes(entB) && !ha.includes(`FB-${id}`) && !ha.includes(`SB-${id}`) && !hb.includes(`SA-${id}`) && !hb.includes(entA) && !hb.includes(`FA-${id}`), `${chemin} : chaque client voit seulement son entreprise`);
   }
   verifier(toutB.includes(`FB-${id}`) && toutB.includes(entB), "le client voit ses propres factures");
+  verifier(toutB.includes(`SB-${id}`) && toutB.includes("En cours"), "le client suit sa demande");
+  await agir(`/api/admin/soutien/${deB.id}`, "PATCH", { reglee: true });
+  verifier((await (await page("/client/soutien", sb.temoin)).text()).includes("Réglée"), "une demande réglée dans la console l'est aussi pour le client");
+  for (let i = 0; i < 9; i++) await demander(sb.temoin, { sujet: `Plus ${i}`, details: "" });
+  verifier((await demander(sb.temoin, { sujet: "De trop", details: "" })).status === 429, "après 10 demandes dans la journée, on invite à appeler");
   verifier(!toutB.includes("NOTE-") && !toutB.includes("drive.google.com") && !toutB.includes("scrypt$"), "les notes privées et le lien du Drive ne sortent jamais de la console");
   verifier((await page("/admin", sb.temoin)).status !== 200, "un client reste hors de la console");
   verifier((await page("/compte", sa.temoin)).status === 200 && (await (await page("/compte", sa.temoin)).text()).includes("Espace client"), "un client garde son espace ambassadeur, avec la bascule");

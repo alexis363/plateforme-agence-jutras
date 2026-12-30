@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { exigerClient } from "@/lib/session.ts";
-import { facturesDuMembre } from "@/lib/depot.ts";
+import { demandesDuMembre, facturesDuMembre } from "@/lib/depot.ts";
 import { aujourdhui, argent, facturesPrevues, jour, statutFacture } from "@/lib/crm.ts";
 
 export default async function AccueilClient() {
   const { membre, client } = await exigerClient();
-  const factures = await facturesDuMembre(membre.id);
+  const [factures, demandes] = await Promise.all([facturesDuMembre(membre.id), demandesDuMembre(membre.id)]);
+  const enCours = demandes.filter((d) => !d.regleeLe);
   const ajd = aujourdhui();
   // La plus ancienne facture à payer d'abord ; sinon, la prochaine de l'abonnement.
   const aPayer = factures.filter((f) => !f.payeeLe).sort((a, b) => (a.echeance ?? a.envoyeeLe).localeCompare(b.echeance ?? b.envoyeeLe));
@@ -48,9 +49,9 @@ export default async function AccueilClient() {
         </div>
         <div className="bloc">
           <h2>Une question, un problème ?</h2>
-          <p style={{ margin: "0 0 14px", fontSize: 14, color: "var(--sec)" }}>Vous parlez directement à Alexis.</p>
-          <a className="btn" href="tel:+15813491258">Appeler Alexis</a>
-          <p style={{ margin: "14px 0 0" }}><a className="lien" href="mailto:alexis@agencejutras.com">Écrire un courriel</a></p>
+          <p style={{ margin: "0 0 14px", fontSize: 14, color: "var(--sec)" }}>{enCours.length ? `${enCours.length} demande${enCours.length > 1 ? "s" : ""} en cours : « ${enCours[0].sujet} »` : "Vous parlez directement à Alexis."}</p>
+          <Link className="btn" href="/client/soutien">{enCours.length ? "Voir mes demandes" : "Écrire une demande"}</Link>
+          <p style={{ margin: "14px 0 0" }}><a className="lien" href="tel:+15813491258">Appeler Alexis</a></p>
         </div>
       </div>
     </>

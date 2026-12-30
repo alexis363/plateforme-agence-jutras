@@ -50,8 +50,9 @@ réservé, puis crée l'événement dans l'agenda (Google envoie l'invitation). 
   prospect et d'un client), puis `supabase/migration-2026-12-27-visites.sql` (la base compte les visites) et
   `supabase/migration-2026-12-27-avis-soutien.sql` (abonnement mensuel, avis, soutien) et
   `supabase/migration-2026-12-27-avis-publies.sql` (publier un avis), puis
-  `supabase/migration-2026-12-27-kairos.sql` (utilisation de Kairos) et
-  `supabase/migration-2026-12-30-espace-client.sql` (l'espace client), une fois chacun.
+  `supabase/migration-2026-12-27-kairos.sql` (utilisation de Kairos),
+  `supabase/migration-2026-12-30-espace-client.sql` (l'espace client) et
+  `supabase/migration-2026-12-30-soutien-client.sql` (le client écrit ses demandes de soutien), une fois chacun.
 
 ### L'état de Kairos chez un client
 
@@ -82,7 +83,9 @@ Demande d'Alexis du 30 déc. 2026 : la personne se crée d'abord un compte ambas
 relie ce compte à une fiche client (`clients.membre_id`), existante ou nouvelle. En se connectant, elle arrive dans `/client` (accueil, factures, profil)
 et bascule vers `/compte` en haut de la page. Le lien décide de tout, pas le rôle du compte. Un client ne reçoit jamais les notes privées
 ni le lien du Google Drive (`ClientVu`, `FactureVue`). « Fermer l'accès » délie le compte : la fiche et les factures restent.
-On vouvoie les clients. À venir : soutien, documents.
+**Soutien** : le client écrit dans `/client/soutien` (`POST /api/soutien`), la demande apparaît dans la console et part par courriel à la première
+adresse d'`ADMIN_COURRIELS`. Il voit seulement ses propres demandes (`par_client`), pas celles inscrites par Alexis. Dix par jour au plus.
+On vouvoie les clients. À venir : documents.
 
 ## Le compte admin
 

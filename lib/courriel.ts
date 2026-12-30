@@ -59,6 +59,11 @@ export async function envoyerCourriel(c: { a: string; sujet: string; texte: stri
   if (!rep.ok) throw new Error(`Envoi refusé par SendGrid (${rep.status})`);
 }
 
+// Où écrire à Alexis : la première adresse de la console, sinon l'adresse de l'Agence Jutras.
+export function courrielAlexis(): string {
+  return (process.env.ADMIN_COURRIELS ?? "").split(",")[0].trim() || expediteur().email;
+}
+
 // L'adresse de l'application (liens dans les courriels) et l'adresse publique des liens de référence.
 // Jamais tirée de la requête : un en-tête « Host » trafiqué ferait partir un lien de connexion vers un autre site.
 // Ordre : APP_URL ; sinon, sur Vercel, l'adresse de production du projet ; sinon l'ordinateur.

@@ -215,3 +215,6 @@ grant all on kairos_semaines to service_role;
 -- L'espace client : le compte relié à une fiche client (30 déc. 2026).
 alter table clients add column if not exists membre_id uuid references membres(id) on delete set null;
 create unique index if not exists clients_membre on clients (membre_id) where membre_id is not null;
+
+-- Les demandes de soutien écrites par le client dans son espace (30 déc. 2026).
+alter table soutien add column if not exists par_client boolean not null default false;

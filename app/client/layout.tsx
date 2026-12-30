@@ -15,6 +15,7 @@ export default async function EspaceClient({ children }: { children: React.React
       entrees={[
         { href: "/client", texte: "Accueil", icone: "accueil", groupe: "Espace client", agence: true },
         { href: "/client/factures", texte: "Mes factures", icone: "facture", groupe: "Espace client", agence: true },
+        { href: "/client/soutien", texte: "Soutien", icone: "bulle", groupe: "Espace client", agence: true },
         { href: "/client/profil", texte: "Mon profil", icone: "personne", groupe: "Espace client", agence: true },
       ]}
       pied={<div className="statut-compte"><b>Besoin d'aide ?</b><a href="tel:+15813491258">581-349-1258</a><a href="mailto:alexis@agencejutras.com">alexis@agencejutras.com</a></div>}

@@ -139,7 +139,7 @@ export function ListeSoutien({ demandes, clients, seul = false }: { demandes: De
         <div className="suivi-tete">
           <b>{d.sujet}</b>
           {!seul && <Link href={`/admin/clients/${d.clientId}`}>{nom(d.clientId)}</Link>}
-          <small>{jour(d.ouverteLe)}</small>
+          <small>{jour(d.ouverteLe)}{d.parClient ? " · écrite par le client" : ""}</small>
         </div>
         {d.details && <p>{d.details}</p>}
         <div className="suivi-actions">

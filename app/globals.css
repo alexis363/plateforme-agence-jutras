@@ -616,3 +616,4 @@ nav.cote .recherche-liste a{display:grid;grid-template-columns:minmax(0,1fr);gap
 .kc-medium .kc-logo i{background:var(--k-sauge)}
 .kc-medium .note{color:#E8EDDD;font-size:14px}
 .kc-medium .p-kairos{background:var(--k-pale);color:#35421F}
+.demande-client p{margin:8px 0 0;font-size:14px;color:var(--sec);white-space:pre-line;overflow-wrap:anywhere}

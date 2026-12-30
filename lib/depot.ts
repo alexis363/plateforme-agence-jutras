@@ -11,7 +11,7 @@ import path from "node:path";
 import { randomUUID, createHash, randomBytes } from "node:crypto";
 import { cache } from "react";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { ClientVu, FactureVue, Base, Membre, Reference, RdvSite, ReglagesAgenda, Jeton, CourrielLocal, Evenement, Client, Facture, EtapeClient, Avis, DemandeSoutien, UsageKairos, SemaineKairos } from "./types.ts";
+import type { ClientVu, DemandeVue, FactureVue, Base, Membre, Reference, RdvSite, ReglagesAgenda, Jeton, CourrielLocal, Evenement, Client, Facture, EtapeClient, Avis, DemandeSoutien, UsageKairos, SemaineKairos } from "./types.ts";
 import { estConsultation } from "./types.ts";
 import { VALIDITE_MOIS } from "./regles.ts";
 import { toutesLesPages } from "./pages.ts";
@@ -619,7 +619,7 @@ const avisDe = (r: Ligne): Avis => ({
 });
 const soutienDe = (r: Ligne): DemandeSoutien => ({
   id: r.id as string, clientId: r.client_id as string, ouverteLe: r.ouverte_le as string, sujet: r.sujet as string,
-  details: r.details as string, regleeLe: (r.reglee_le as string) ?? null, creeLe: r.cree_le as string,
+  details: r.details as string, parClient: !!r.par_client, regleeLe: (r.reglee_le as string) ?? null, creeLe: r.cree_le as string,
 });
 
 export type CRM = { clients: Client[]; factures: Facture[]; etapes: EtapeClient[]; avis: Avis[]; soutien: DemandeSoutien[] };
@@ -754,6 +754,32 @@ export async function facturesDuMembre(membreId: string): Promise<FactureVue[]> 
     ? liste(await sb()!.from("factures").select("*").eq("client_id", c.id).order("envoyee_le", { ascending: false })).map(factureDe)
     : ((await lire()).factures ?? []).filter((f) => f.clientId === c.id).sort((a, b) => b.envoyeeLe.localeCompare(a.envoyeeLe));
   return l.map((f) => ({ id: f.id, clientId: f.clientId, numero: f.numero, envoyeeLe: f.envoyeeLe, echeance: f.echeance, montant: f.montant, payeeLe: f.payeeLe, periode: f.periode }));
+}
+
+// Ses demandes de soutien, seulement celles qu'il a écrites lui-même. La plus récente en premier.
+export async function demandesDuMembre(membreId: string): Promise<DemandeVue[]> {
+  const c = await clientDuMembre(membreId);
+  if (!c) return [];
+  const l = moteur() === "supabase"
+    ? liste(await sb()!.from("soutien").select("*").eq("client_id", c.id).eq("par_client", true).order("cree_le", { ascending: false })).map(soutienDe)
+    : ((await lire()).soutien ?? []).filter((d) => d.clientId === c.id && d.parClient).sort((a, b) => b.creeLe.localeCompare(a.creeLe));
+  return l.map((d) => ({ id: d.id, ouverteLe: d.ouverteLe, sujet: d.sujet, details: d.details, regleeLe: d.regleeLe }));
+}
+
+const DEMANDES_PAR_JOUR = 10; // au-delà, on demande d'appeler : un formulaire ne doit pas pouvoir inonder la boîte d'Alexis
+
+export async function ajouterDemandeDuMembre(membreId: string, d: Pick<DemandeSoutien, "ouverteLe" | "sujet" | "details">): Promise<"ok" | "trop"> {
+  const c = await clientDuMembre(membreId);
+  if (!c) throw new Error("Ce compte n'est pas client");
+  if ((await demandesDuMembre(membreId)).filter((x) => x.ouverteLe === d.ouverteLe).length >= DEMANDES_PAR_JOUR) return "trop";
+  if (moteur() === "supabase") {
+    ok(await sb()!.from("soutien").insert({ client_id: c.id, ouverte_le: d.ouverteLe, sujet: d.sujet, details: d.details, par_client: true }));
+    return "ok";
+  }
+  await ecrire((b) => {
+    (b.soutien ??= []).push({ id: randomUUID(), clientId: c.id, ...d, parClient: true, regleeLe: null, creeLe: maintenant() });
+  });
+  return "ok";
 }
 
 export type NouvelleFacture = Omit<Facture, "id" | "creeLe" | "clientId" | "payeeLe">;
