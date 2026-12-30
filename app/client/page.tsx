@@ -18,7 +18,7 @@ export default async function AccueilClient() {
       <p className="sous">{client.entreprise}{client.debut ? ` · client depuis le ${jour(client.debut)}` : ""}</p>
 
       {kairos ? (
-        <div className="kairos-carte">
+        <div className="kairos-carte kc-medium">
           <div className="kc-tete">
             <h2 className="kc-logo" aria-label="Kairos Soumission"><small>AGENCE JUTRAS</small><b>KAIROS</b><i /><small>SOUMISSION</small></h2>
             {client.kairos && <span className={`pastille ${client.kairos === "active" ? "p-kairos" : "p-alerte"}`}>{client.kairos === "active" ? "En service" : "Accès suspendu"}</span>}

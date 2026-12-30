@@ -607,3 +607,12 @@ nav.cote .recherche-liste a{display:grid;grid-template-columns:minmax(0,1fr);gap
 .facture-client b{font-weight:500;white-space:nowrap}
 .acces-client{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .acces-client .pastille{text-decoration:none}
+
+/* Palette « medium vert » de Kairos (nommée par Alexis le 30 déc. 2026) : la même que l'encadré Kairos de l'accueil du site */
+.kc-medium{color:var(--k-texte);border-color:#5B6B3A;background:linear-gradient(135deg,#35421F 0%,#46552A 50%,#5B6B3A 100%)}
+.kc-medium::after{background:radial-gradient(circle,rgba(163,176,122,.3),transparent 70%)}
+.kc-medium .kc-logo b,.kc-medium .kc-logo small:last-child{color:var(--k-texte)}
+.kc-medium .kc-logo small:first-child{color:#D3DBB8}
+.kc-medium .kc-logo i{background:var(--k-sauge)}
+.kc-medium .note{color:#E8EDDD;font-size:14px}
+.kc-medium .p-kairos{background:var(--k-pale);color:#35421F}
