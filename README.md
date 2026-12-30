@@ -109,7 +109,7 @@ la connexion ; un lien non confirmé n'existe pas ; se référer soi-même ne co
 
 ## Les règles du programme
 
-Affichées avec le fonctionnement en 3 étapes dans « Comment ça fonctionne » (`/compte/comment-ca-fonctionne` ; `/compte/regles` y renvoie, 20 nov. 2026). Dans `lib/regles.ts` : 100 $, Kairos seulement, 6 mois, les 6 étapes, les places limitées par mois. Elles viennent de
+Affichées avec le fonctionnement en 3 étapes dans « Comment ça fonctionne » (`/compte/comment-ca-fonctionne` ; `/compte/regles` y renvoie, 20 nov. 2026). Dans `lib/regles.ts` : 100 $, Kairos seulement, 6 mois, les 6 étapes. Elles viennent de
 `2 - Ventes/Programme de référence.md` dans le coffre : changer l'un, c'est changer l'autre.
 
 ## Architecture

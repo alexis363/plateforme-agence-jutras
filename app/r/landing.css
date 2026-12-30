@@ -29,8 +29,6 @@
 .landing .sous-titre{font-family:var(--serif,"Fraunces",serif);font-size:clamp(24px,2.8vw,34px);line-height:1.2;margin:26px 0 0}
 .landing .sous-titre em{color:var(--olive-pale)}
 .landing .lede{font-size:18px;color:rgba(245,240,235,.78);margin:22px 0 30px;max-width:500px}
-.landing .places{display:inline-flex;align-items:center;gap:10px;margin-top:22px;font-size:14px;color:rgba(245,240,235,.85)}
-.landing .places::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--olive-pale);animation:pouls 2s infinite}
 @keyframes pouls{0%{box-shadow:0 0 0 0 rgba(163,176,122,.6)}70%{box-shadow:0 0 0 10px rgba(163,176,122,0)}100%{box-shadow:0 0 0 0 rgba(163,176,122,0)}}
 .landing .ecrans{position:relative;padding:0 30px 40px 0}
 .landing .portable{border:10px solid #0E110A;border-bottom-width:16px;border-radius:12px 12px 4px 4px;box-shadow:0 50px 90px -30px rgba(0,0,0,.75);overflow:hidden;background:#0E110A}
@@ -143,7 +141,6 @@
   .landing .jour b{font-size:18px}
   .landing .ecrans{padding-right:18px}
 }
-@media (prefers-reduced-motion:reduce){.landing .places::before{animation:none}}
 
 /* Essai de la dictée (fond vert foncé), repris du site de l'Agence Jutras */
 .landing .essai-grille{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}

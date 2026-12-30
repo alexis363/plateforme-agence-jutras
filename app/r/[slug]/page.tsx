@@ -6,7 +6,6 @@ import FormulaireRdv from "./FormulaireRdv.tsx";
 import EssaiDictee from "./EssaiDictee.tsx";
 import Calculatrice from "./Calculatrice.tsx";
 import { membrePublic } from "@/lib/depot.ts";
-import { placesDuMois } from "@/lib/regles.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +15,6 @@ export default async function PageReference({ params }: { params: Promise<{ slug
   const membre = await membrePublic(slug);
   if (!membre) notFound();
   const qui = membre.prenom ?? "Un de nos membres";
-  const places = placesDuMois();
 
   return (
     <div className="landing">
@@ -46,7 +44,6 @@ export default async function PageReference({ params }: { params: Promise<{ slug
           )}
           <p className="lede">Toutes vos demandes au même endroit, une tournée de visites qui se planifie seule, et des devis que vous dictez à voix haute dans le camion.</p>
           <a className="btn" href="#rdv">Réserver mes 15 minutes <span aria-hidden="true">→</span></a>
-          {places && <div><span className="places">{places.nombre} nouvelles places seulement en {places.mois}</span></div>}
         </div>
         <div className="ecrans">
           <div className="portable"><img src="/img/demandes.webp" alt="Kairos : toutes les demandes réunies dans une seule liste" width={2400} height={1500} /></div>
@@ -117,7 +114,6 @@ export default async function PageReference({ params }: { params: Promise<{ slug
           <details><summary>Je suis trop petit pour ça.</summary><p>C'est justement pour vous. Kairos est fait pour l'entrepreneur qui fait ses soumissions lui-même, sans adjointe.</p></details>
           <details><summary>Je ne suis pas bon avec la technologie.</summary><p>Si vous savez envoyer un texto, vous savez utiliser Kairos. On l'installe pour vous et on vous montre comment faire.</p></details>
           <details><summary>Combien ça coûte?</summary><p>Ça dépend de votre volume de soumissions. On en parle pendant les 15 minutes, une fois qu'on connaît votre réalité. Et votre premier mois est offert.</p></details>
-          {places && <details><summary>Pourquoi des places limitées?</summary><p>Chaque installation est faite à la main, avec vous. Pour bien servir chaque client, on en prend {places.nombre} nouveaux en {places.mois}, pas plus.</p></details>}
         </div>
         <p style={{ textAlign: "center", marginTop: 40 }}><a className="btn" href="#rdv">Réserver mes 15 minutes <span aria-hidden="true">→</span></a></p>
       </div></section>
